@@ -583,3 +583,53 @@
   html[data-ui-theme="spatial-ui"] .surface,
   html[data-ui-theme="spatial-ui"] .stat-card { border-radius: 1.15rem; }
 }
+
+/* Compact the app on phones without changing tablet/desktop or print layouts. */
+@media screen and (max-width: 639px) {
+  html { font-size: 15px; }
+
+  .page-title {
+    font-size: 1.45rem;
+    line-height: 1.2;
+  }
+
+  .section-title { font-size: 1rem; }
+
+  .dashboard-welcome {
+    min-height: 0;
+    padding: 0.75rem 0 0.9rem;
+  }
+
+  .dashboard-welcome-title {
+    font-size: clamp(1.35rem, 5.8vw, 1.7rem);
+    line-height: 1.12;
+  }
+
+  .dashboard-welcome-orbit { width: clamp(100px, 32vw, 150px); }
+  .dashboard-welcome-aura { width: 70vw; }
+
+  .stat-card { padding: 1rem; }
+
+  .auth-layout > section:last-of-type {
+    padding: 1.25rem 1rem;
+  }
+
+  .auth-layout > section:last-of-type > div > div.mb-10 {
+    margin-bottom: 1.5rem;
+  }
+
+  .auth-layout > section:last-of-type .rounded-3xl {
+    border-radius: 1.25rem;
+    padding: 1.15rem;
+  }
+
+  .auth-layout > section:last-of-type h2.display-title {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+
+  /* Prevent iOS Safari from zooming the whole page when a form field is focused. */
+  input,
+  select,
+  textarea { font-size: 16px !important; }
+}

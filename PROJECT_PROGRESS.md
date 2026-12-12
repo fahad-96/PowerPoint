@@ -10,10 +10,12 @@
 - Diagnosed mobile Safari login returning to the login page while desktop login worked: browser auth uses an HttpOnly cookie across the Vercel and Railway hostnames. Cross-site cookie restrictions can prevent the phone from retaining/sending that cookie.
 - Added a same-origin Next.js `/api/*` rewrite proxy to the backend. Production web API requests should now use `NEXT_PUBLIC_API_URL=/api`; set `BACKEND_API_ORIGIN` to the Railway backend origin (without `/api`). This keeps the browser cookie on the Vercel origin while the proxy forwards API requests.
 - Local development keeps using `NEXT_PUBLIC_API_URL=http://localhost:4000/api`; the rewrite proxy is only used when the frontend API base is `/api`.
+- Added phone-only typography and spacing adjustments for page headings, dashboard welcome, stat cards, and the login card. Form controls keep a 16px minimum on mobile to prevent iOS Safari's automatic zoom when focused. Desktop and print styles are not targeted.
+- Tightened landing hero vertical padding on phone and laptop widths and reduced the phone headline size. Kept form-control font size at 16px on phones so iOS Safari does not auto-zoom into the password field.
 - Updated `DEPLOYMENT_GUIDE.md` with the production web variables and proxy behavior.
-- Modified files: `packages/web/next.config.js`, `packages/web/src/lib/api.ts`, and `DEPLOYMENT_GUIDE.md`.
+- Modified files: `packages/web/next.config.js`, `packages/web/src/lib/api.ts`, `packages/web/src/app/globals.css`, `packages/web/src/app/page.tsx`, `packages/web/src/components/auth-shell.tsx`, `DEPLOYMENT_GUIDE.md`, and `PROJECT_PROGRESS.md`.
 - Verification: not run in this checkpoint. No build or tests have been claimed.
-- Pending: in Vercel set `NEXT_PUBLIC_API_URL` to `/api` and add `BACKEND_API_ORIGIN=https://electric-shopbackend-production.up.railway.app` for Production (and Preview if needed), redeploy, then verify login on iPhone and desktop. Confirm the browser login, refresh, and API calls work before calling this fixed.
+- Pending: in Vercel set `NEXT_PUBLIC_API_URL` to `/api` and add `BACKEND_API_ORIGIN=https://electric-shopbackend-production.up.railway.app` for Production (and Preview if needed), redeploy, then verify login on iPhone and desktop. Confirm the browser login, refresh, and API calls work before calling this fixed. Review mobile page typography, landing hero spacing, and keyboard zoom on an actual phone after the new frontend deploys.
 
 ## Current checkpoint completed
 

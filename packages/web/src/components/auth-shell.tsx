@@ -6,7 +6,7 @@ import { BarChart3, CheckCircle2, ShieldCheck, Sparkles, Zap } from 'lucide-reac
 import { Logo } from './shared';
 
 export function AuthShell({ children, mode }: { children: ReactNode; mode: 'login' | 'register' | 'recovery' }) {
-  return <main className="relative min-h-screen overflow-hidden bg-[#0b0a08] text-[#f4efe3] lg:grid lg:grid-cols-[1.05fr_.95fr]">
+  return <main className="auth-layout relative min-h-screen overflow-hidden bg-[#0b0a08] text-[#f4efe3] lg:grid lg:grid-cols-[1.05fr_.95fr]">
     <div className="grid-texture absolute inset-0 opacity-20" />
     <div className="pointer-events-none absolute inset-0 overflow-hidden">{[{ left: '7%', top: '18%', size: 34, delay: 0 }, { left: '42%', top: '72%', size: 22, delay: 1.2 }, { left: '82%', top: '12%', size: 26, delay: .5 }, { left: '62%', top: '84%', size: 42, delay: 2 }].map((bolt, index) => <Zap key={index} className="absolute animate-float text-gold/10" style={{ left: bolt.left, top: bolt.top, width: bolt.size, height: bolt.size, animationDelay: `${bolt.delay}s` }} />)}{Array.from({ length: 12 }).map((_, index) => <span key={index} className="absolute h-1 w-1 animate-spark rounded-full bg-gold" style={{ left: `${8 + ((index * 23) % 86)}%`, top: `${10 + ((index * 31) % 80)}%`, animationDelay: `${index * .32}s` }} />)}</div>
     <section className="relative hidden min-h-screen flex-col justify-between border-r border-gold/10 p-12 lg:flex xl:p-16">

@@ -42,7 +42,7 @@ export default function HomePage() {
         <div className="hero-glow" aria-hidden="true" />
         <FloatingBolts count={20} />
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-14 pt-8 sm:gap-10 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-10 lg:px-8 lg:py-16">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary-500/30 bg-white px-4 py-1.5 font-mono text-xs uppercase tracking-[0.16em] text-primary-700 dark:bg-surface-900 dark:text-primary-400">
               <span className="relative flex h-2 w-2">
@@ -52,7 +52,7 @@ export default function HomePage() {
               Now with GST Billing & Inventory Management
             </div>
 
-            <h1 className="font-display text-5xl leading-[0.95] sm:text-6xl lg:text-7xl">
+            <h1 className="font-display text-3xl leading-[1.05] sm:text-5xl lg:text-7xl">
               Complete GST Billing &{' '}
               <span className="text-gold-gradient">Inventory</span>{' '}
               Solution
