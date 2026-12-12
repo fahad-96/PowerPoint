@@ -1,9 +1,19 @@
 # Project Progress
 
-**Last updated:** 2026-12-12 (Atlas fresh database connected)  
+**Last updated:** 2026-12-13 (mobile browser session proxy fix prepared)  
 **Project:** `C:\Users\hazim\PowerPoint`  
 **Old reference:** `C:\Projects\electric-shop-ready` is read-only  
 **Overall status:** The 14-phase expansion is in progress and is **not complete**.
+
+## 2026-12-13 deployment issue checkpoint
+
+- Diagnosed mobile Safari login returning to the login page while desktop login worked: browser auth uses an HttpOnly cookie across the Vercel and Railway hostnames. Cross-site cookie restrictions can prevent the phone from retaining/sending that cookie.
+- Added a same-origin Next.js `/api/*` rewrite proxy to the backend. Production web API requests should now use `NEXT_PUBLIC_API_URL=/api`; set `BACKEND_API_ORIGIN` to the Railway backend origin (without `/api`). This keeps the browser cookie on the Vercel origin while the proxy forwards API requests.
+- Local development keeps using `NEXT_PUBLIC_API_URL=http://localhost:4000/api`; the rewrite proxy is only used when the frontend API base is `/api`.
+- Updated `DEPLOYMENT_GUIDE.md` with the production web variables and proxy behavior.
+- Modified files: `packages/web/next.config.js`, `packages/web/src/lib/api.ts`, and `DEPLOYMENT_GUIDE.md`.
+- Verification: not run in this checkpoint. No build or tests have been claimed.
+- Pending: in Vercel set `NEXT_PUBLIC_API_URL` to `/api` and add `BACKEND_API_ORIGIN=https://electric-shopbackend-production.up.railway.app` for Production (and Preview if needed), redeploy, then verify login on iPhone and desktop. Confirm the browser login, refresh, and API calls work before calling this fixed.
 
 ## Current checkpoint completed
 

@@ -83,10 +83,11 @@ The service exposes `GET /health`. Use a least-privilege database user and exact
 ### Web environment
 
 ```text
-NEXT_PUBLIC_API_URL=https://<api-domain>/api
+NEXT_PUBLIC_API_URL=/api
+BACKEND_API_ORIGIN=https://<api-domain>
 ```
 
-Set this at build time and redeploy after changing it. Configure HTTPS for web and API before testing Secure cookies.
+The Next.js app proxies `/api/*` to `BACKEND_API_ORIGIN`, keeping browser API calls and the HttpOnly session cookie on the frontend's own origin. Set both at build/deployment time and redeploy after changing them. Configure HTTPS for web and API before testing Secure cookies. Local development can continue using `NEXT_PUBLIC_API_URL=http://localhost:4000/api`.
 
 ### Native app environment
 
