@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { BrandEmblem } from '@/components/brand-emblem';
+export default function NotFound() { return <main className="relative grid min-h-screen place-items-center overflow-hidden p-6"><div className="grid-texture absolute inset-0 opacity-30" /><div className="relative text-center"><BrandEmblem alt="Power Point Electricals" width={72} height={72} className="mx-auto rounded-2xl object-cover shadow-gold" /><p className="display-title gold-text mt-6 text-8xl">404</p><h1 className="display-title mt-2 text-2xl">Connection not found</h1><p className="mt-3 text-sm text-[var(--muted)]">The page you requested is off the grid or has moved.</p><Link href="/dashboard" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-gold-gradient px-5 text-sm font-bold text-[#211804]"><ArrowLeft className="h-4 w-4" />Back to dashboard</Link></div></main>; }

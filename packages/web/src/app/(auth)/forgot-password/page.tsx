@@ -1,0 +1,27 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft, Mail } from 'lucide-react';
+import { AuthShell } from '@/components/auth-shell';
+import { Alert, Button, Input } from '@/components/ui';
+import { authService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/errors';
+
+function ForgotPasswordForm() {
+  const [email, setEmail] = useState('');
+  const mutation = useMutation({ mutationFn: authService.requestPasswordReset });
+  return <>
+    {mutation.data && <Alert variant="success" title="Check your inbox">{mutation.data.message}</Alert>}
+    {mutation.error && <Alert variant="danger">{getErrorMessage(mutation.error, 'Could not start password recovery.')}</Alert>}
+    {!mutation.data && <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate(email); }}>
+      <p className="text-sm leading-6 text-[#aaa28f]">Enter the email address on your account. If recovery email is configured, we’ll send a one-time link that expires in 15 minutes.</p>
+      <Input label="Email address" type="email" autoComplete="email" required maxLength={200} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@yourshop.com" leftIcon={<Mail className="h-4 w-4" />} />
+      <Button type="submit" size="lg" loading={mutation.isPending} className="w-full">Send recovery link</Button>
+    </form>}
+    <Link href="/login" className="mt-6 flex items-center justify-center gap-2 text-xs font-semibold text-gold hover:underline"><ArrowLeft className="h-3.5 w-3.5" />Back to sign in</Link>
+  </>;
+}
+
+export default function ForgotPasswordPage() { return <AuthShell mode="recovery"><ForgotPasswordForm /></AuthShell>; }

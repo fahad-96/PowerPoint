@@ -1,0 +1,5 @@
+'use client';
+
+export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return <html lang="en"><body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0b0a08', color: '#f4efe3', fontFamily: 'Inter, sans-serif' }}><main style={{ maxWidth: 440, padding: 32, textAlign: 'center' }}><img src="/power-point-emblem.png" alt="Power Point Electricals" width={80} height={80} style={{ objectFit: 'cover', borderRadius: 18 }} /><h1 style={{ fontFamily: 'Anton, Impact, sans-serif', textTransform: 'uppercase', letterSpacing: 1 }}>Something went wrong</h1><p style={{ color: '#aaa28f', lineHeight: 1.7 }}>The application could not recover automatically. Please reload to reconnect.</p><button onClick={reset} style={{ border: 0, borderRadius: 12, padding: '12px 22px', background: 'linear-gradient(180deg,#f6dc78,#c79a22)', color: '#17130a', fontWeight: 700, cursor: 'pointer' }}>Reload application</button></main></body></html>;
+}

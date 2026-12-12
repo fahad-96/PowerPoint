@@ -1,0 +1,39 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { Clock3, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react';
+import { PageHeader, QueryError } from '@/components/shared';
+import { Badge, Button, Card, EmptyState } from '@/components/ui';
+import { authService } from '@/lib/services';
+import { formatDateTime } from '@/lib/utils';
+import { useStore } from '@/lib/store';
+import { getErrorMessage } from '@/lib/errors';
+
+export default function SessionsPage() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const { notify, logout } = useStore();
+  const query = useQuery({ queryKey: ['auth', 'sessions'], queryFn: authService.sessions });
+  const revokeOne = useMutation({
+    mutationFn: (id: string) => authService.revokeSession(id),
+    onSuccess: async (_result, id) => {
+      const session = query.data?.find((entry) => entry.id === id);
+      if (session?.isCurrent) { logout(); router.replace('/login?session=expired'); return; }
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
+      notify({ title: 'Device signed out', message: 'That session can no longer access this account.', type: 'success' });
+    },
+    onError: (error) => notify({ title: 'Could not revoke session', message: getErrorMessage(error), type: 'error' }),
+  });
+  const revokeAll = useMutation({
+    mutationFn: authService.revokeAllSessions,
+    onSuccess: () => { logout(); router.replace('/login?session=expired'); },
+    onError: (error) => notify({ title: 'Could not sign out devices', message: getErrorMessage(error), type: 'error' }),
+  });
+
+  return <>
+    <PageHeader eyebrow="Account security" title="Active devices" description="Review and sign out browser and mobile sessions for this account." actions={<Button variant="danger" onClick={() => revokeAll.mutate()} loading={revokeAll.isPending} leftIcon={<LogOut className="h-4 w-4" />}>Sign out all devices</Button>} />
+    <Card className="mb-5 flex gap-3 p-4 text-xs leading-5 text-[var(--muted)]"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" /><p>Session secrets are stored only as hashes on the server. Browser authentication uses an HttpOnly cookie and CSRF protection. Revoking a device takes effect on its next API request.</p></Card>
+    {query.error ? <Card><QueryError error={query.error} onRetry={() => void query.refetch()} /></Card> : query.data?.length ? <div className="space-y-3">{query.data.map((session) => <Card key={session.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center"><span className="rounded-xl bg-gold/10 p-3 text-gold"><MonitorSmartphone className="h-5 w-5" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{session.deviceName || 'Unknown device'}</p>{session.isCurrent && <Badge variant="success" dot>Current device</Badge>}</div><p className="mt-1 truncate text-xs text-[var(--muted)]">{session.userAgent || 'Device details unavailable'}</p><p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-[var(--muted)]"><span>Signed in {formatDateTime(session.createdAt)}</span><span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />Last active {formatDateTime(session.lastUsedAt || session.createdAt)}</span><span>Expires {formatDateTime(session.expiresAt)}</span></p></div><Button size="sm" variant="outline" onClick={() => revokeOne.mutate(session.id)} loading={revokeOne.isPending && revokeOne.variables === session.id} leftIcon={<LogOut className="h-3.5 w-3.5" />}>Sign out</Button></Card>)}</div> : <Card><EmptyState icon={<MonitorSmartphone className="h-6 w-6" />} title="No active devices found" description="Your signed-in browser or mobile app will appear here." /></Card>}
+  </>;
+}

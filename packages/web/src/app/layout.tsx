@@ -1,0 +1,15 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { Providers } from '@/components/providers';
+
+export const metadata: Metadata = {
+  title: { default: 'Power Point Electricals — Electric Commerce', template: '%s | Power Point Electricals' },
+  description: 'Billing, inventory, GST and business intelligence for modern electrical retailers.',
+  icons: { icon: '/power-point-emblem.png', apple: '/power-point-emblem.png' },
+  manifest: '/manifest.webmanifest',
+};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: [{ media: '(prefers-color-scheme: light)', color: '#faf6ea' }, { media: '(prefers-color-scheme: dark)', color: '#0b0a08' }] };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const themeScript = `(function(){try{var saved=JSON.parse(localStorage.getItem('electric-shop-store')||'{}');var state=saved.state||{};var theme=state.theme||'system';var designs=['classic','neumorphism','glassmorphism','minimalism','liquid-glass','spatial-ui'];var design=designs.includes(state.designTheme)?state.designTheme:'classic';var root=document.documentElement;root.dataset.uiTheme=design;var dark=theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);root.classList.toggle('dark',dark)}catch(e){}})();`;
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" /><link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" /></head><body className="font-sans antialiased"><Providers>{children}</Providers></body></html>;
+}

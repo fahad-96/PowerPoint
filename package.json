@@ -1,0 +1,53 @@
+{
+  "name": "power-point-electricals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant GST billing and inventory management for electrical shops",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:backend dev:web",
+    "dev:backend": "npm run dev --workspace packages/backend",
+    "dev:web": "npm run dev --workspace packages/web",
+    "dev:mobile": "npm run start --workspace packages/mobile",
+    "build": "npm run build --workspace packages/backend && npm run build --workspace packages/web",
+    "build:backend": "npm run build --workspace packages/backend",
+    "build:web": "npm run build --workspace packages/web",
+    "build:mobile": "npm run build --workspace packages/mobile",
+    "start": "npm-run-all --parallel start:backend start:web",
+    "start:backend": "npm run start --workspace packages/backend",
+    "start:web": "npm run start --workspace packages/web",
+    "postinstall": "npm run prisma:generate",
+    "prisma:generate": "npm run prisma:generate --workspace packages/backend",
+    "prisma:push": "npm run prisma:push --workspace packages/backend",
+    "prisma:seed": "npm run prisma:seed --workspace packages/backend",
+    "typecheck": "npm run typecheck --workspace packages/backend && npm run typecheck --workspace packages/web && npm run typecheck --workspace packages/mobile",
+    "smoke": "node scripts/smoke-test.mjs",
+    "test:workflow": "node scripts/workflow-test.mjs",
+    "test:web": "playwright test",
+    "test:backup": "node scripts/backup-test.mjs",
+    "test:custom-sale": "node scripts/custom-sale-test.mjs",
+    "test:session": "node scripts/session-test.mjs",
+    "test:orders": "node scripts/order-test.mjs",
+    "test:security": "npm run test:security --workspace packages/backend"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "npm-run-all": "^4.1.5"
+  },
+  "overrides": {
+    "postcss": "8.5.34",
+    "deepmerge-ts": "8.0.2",
+    "effect": "3.22.6",
+    "@expo/fingerprint": {
+      "minimatch": "11.0.12"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

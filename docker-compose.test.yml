@@ -1,0 +1,73 @@
+name: powerpoint-isolated-tests
+
+services:
+  mongo-test:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - isolated_test_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  mongo-test-init:
+    image: mongo:7
+    depends_on:
+      mongo-test:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["mongosh", "--host", "mongo-test:27017", "--quiet", "--eval"]
+    command:
+      - |
+        try { if (rs.status().ok) print('Test replica set ready'); }
+        catch (error) {
+          const result = rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo-test:27017' }] });
+          if (!result.ok) throw error;
+        }
+        let attempts = 0;
+        while (!db.hello().isWritablePrimary && attempts < 60) { sleep(1000); attempts++; }
+        if (!db.hello().isWritablePrimary) throw new Error('Test database primary was not elected');
+
+  backend-test:
+    build:
+      context: ./packages/backend
+    depends_on:
+      mongo-test-init:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: mongodb://mongo-test:27017/power_point_electricals_test?replicaSet=rs0&directConnection=true
+      FRONTEND_URL: http://localhost:3001
+      AUTO_SEED: "true"
+      TRUST_PROXY_HOPS: "0"
+      PRISMA_DB_PUSH_ON_START: "true"
+    ports:
+      - "4001:4000"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  frontend-test:
+    build:
+      context: ./packages/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4001/api
+    depends_on:
+      backend-test:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:4001/api
+      PORT: 3000
+    ports:
+      - "3001:3000"
+
+volumes:
+  isolated_test_mongo_data:

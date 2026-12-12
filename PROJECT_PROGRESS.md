@@ -1,0 +1,213 @@
+# Project Progress
+
+**Last updated:** 2026-12-12 (Atlas fresh database connected)  
+**Project:** `C:\Users\hazim\PowerPoint`  
+**Old reference:** `C:\Projects\electric-shop-ready` is read-only  
+**Overall status:** The 14-phase expansion is in progress and is **not complete**.
+
+## Current checkpoint completed
+
+- Reconfirmed target project and preserved the old project as read-only.
+- Reviewed current backend, frontend, schema, auth/session behavior, PWA, reports, deployment, tests, and all existing required documentation rather than overwriting prior work blindly.
+- Documented current Prisma models, including live `UserSession` and sales/purchase order models.
+- Captured 39 pre-change UI screenshots and a machine-readable manifest with no browser runtime errors or captured horizontal overflow.
+- Created an additional source archive: `C:\Users\hazim\AppData\Local\Temp\opencode\PowerPoint-pre-expansion-2026-12-12.zip`.
+- Created a fully isolated test stack with separate Compose project, database, ports, and MongoDB volume.
+- Ran actual build, dependency, Docker, API-script, and Playwright checks and recorded every failure without claiming stale prior passes.
+- Reconciled all ten required documents with current source/runtime evidence.
+- Added five selectable design styles in Settings: Neumorphism, Glassmorphism, Minimalism, Liquid glass, and Spatial UI. Classic remains the default.
+- Kept Light, Dark, and System color modes independent from design style; both preferences persist on the device and are applied before the first page render.
+- Scoped appearance styling to screen media so the print/PDF layout remains separate.
+- Ran backend/web/mobile typecheck and backend/web production build after appearance changes: PASS.
+- Docker access was denied by the Docker Desktop named pipe. Main-stack rebuild, health confirmation, and post-change UI comparison remain pending.
+- Expanded search across inventory details, party contact identifiers, transaction/payment references, linked parties and items, notes, and exact numeric amounts/prices/stock. Inventory pickers now query the server so results reach beyond the first 100 records.
+- Added editing for draft and confirmed sales/purchase orders, with existing fields and lines prefilled. Updates use existing shop-scoped APIs and do not change stock.
+- Backend and web TypeScript checks after these changes: PASS. Full API and browser regression suites were not rerun for this checkpoint.
+- Web production build after order fulfillment: PASS; all 40 app routes emitted, including both order edit routes.
+- Added partial sales and purchase order fulfillment with per-line remaining quantities, linked transaction documents, proportional discount allocation, idempotent request IDs, and guarded updates against concurrent stale writes.
+- Added fulfillment history and remaining-quantity cancellation to order details; extended backup restore to remap order-line and linked transaction IDs.
+- Added isolated order workflow coverage for partial/complete fulfillment, duplicate request retry, over-fulfillment rejection, stock/balance totals, and backup history remapping. The test has not run because Docker access is unavailable in this shell.
+- Prisma schema validation/client generation, backend/web/mobile typechecks, backend production build, and web production build passed after the fulfillment source changes. The latest manifest contains 40 app routes (31 static pages were generated).
+- Retried the isolated API, web, and MongoDB ports; all were unreachable. `docker compose -p powerpoint-expansion-test ps` is still denied by `npipe:////./pipe/dockerDesktopLinuxEngine`. No database mutation or push was attempted.
+- Synced the implementation, feature detection, schema, API, pending-work, test, and progress documents to describe fulfillment as source implemented and runtime unverified.
+- Updated Compose so a root `.env` `DATABASE_URL` can override the local MongoDB URL without changing the default local setup. Added an Atlas test setup guide and explicit online storage recommendation; no URI or credentials were added.
+- Updated the root `.env` database path to `Power-Point` (credentials kept private) and explicitly mapped the Prisma `Shop` model to the existing `Shop` collection. User chose a fresh start after deleting the old database.
+- Reviewed backend Prisma models/services/routes and source scripts for Mongoose/raw collection usage; business access uses Prisma model queries/aggregates, so no separate collection-name references needed edits.
+- Rotated Atlas credentials were verified using a read-only Prisma ping/list-collections/count query: database `Power-Point` is reachable, `Shop` exists, and it was empty.
+- Wrote a uniquely named temporary document into the existing `Shop` collection, read it back, and removed only that exact temporary document. Final `Shop` count remained 0.
+- Ran `prisma db push --skip-generate` against the confirmed-empty `Power-Point` database. Schema and indexes are in sync; 16 additional Prisma model collections were created alongside the existing `Shop` collection. No business records were seeded.
+- Backend Prisma schema validation, backend typecheck, Prisma client generation, and backend build passed. Starting the HTTP API locally was blocked by `listen EACCES` on port 3001, so API `/health` was not checked in this shell.
+
+## Actual verification status
+
+| Check | Result |
+|---|---|
+| Backend/web/mobile TypeScript | PASS |
+| Backend/web production build | PASS; latest web build emitted 40 app routes |
+| Backend/web/mobile typecheck after partial fulfillment | PASS; rerun this checkpoint |
+| Prisma validate/generate after partial fulfillment | PASS; validation used a placeholder local URL, no database push |
+| Order test syntax | PASS (`node --check scripts/order-test.mjs`) |
+| Order workflow test | NOT RUN; Docker API denied at the Desktop named pipe |
+| Atlas connectivity | PASS; read-only Prisma ping and target collection/count check |
+| Safe write/read/cleanup | PASS; temporary Shop document created, read, and only that document removed; final count 0 |
+| Atlas schema push | PASS; fresh database schema/indexes synced; no business records seeded |
+| Backend HTTP health endpoint | NOT RUN; local port bind returned EACCES |
+| Expo Android bundle | PASS |
+| `npm audit` | PASS; 0 reported vulnerabilities |
+| Main Compose health | PASS |
+| Isolated Compose build/health | PASS |
+| UI baseline | PASS; 39 screenshots, no captured runtime errors |
+| API smoke/workflow/custom/backup scripts | FAIL at outdated bearer-token setup; business assertions did not complete |
+| Five Playwright scenarios | ALL FIVE currently failed overall; exact causes in `TEST_REPORT.md` |
+| Cloud connection/migration/deployment | NOT RUN; approval/provider pending |
+| Physical PWA/device and external provider tests | NOT RUN |
+| Appearance theme typecheck/build | PASS; 31 static pages generated in that earlier build |
+| Appearance runtime screenshot comparison | PENDING; Docker socket unavailable in this shell |
+
+The browser failures involve outdated selectors, numeric supplier indexes, localStorage JWT expiry assumptions, GST setup, and PDF copy expectations. Two additional sale workflows completed before the purchase selector failure; those individual steps do not make the overall scenario a pass.
+
+## Existing modular work retained
+
+- Sales, purchases, GST/non-GST, discounts, drafts, cancellation, stock, payments, balances, party statements, expenses, users, settings, and JSON backup.
+- Invoice/statement/report PDF, selected CSV exports, print, WhatsApp/email drafts, and barcode scanning.
+- Cash book, day book, stock valuation, stock movements, and trade analytics.
+- Opaque server-side sessions, active-device page, CSRF source, and native SecureStore.
+- PWA manifest/icons/offline fallback/restricted static caching.
+- Sales/purchase order models, shop-scoped numbering, services/routes, list/new/detail/edit pages, confirmation/cancellation, full and partial fulfillment, linked-document history, and backup remapping source.
+
+## Current implementation checkpoint
+
+### Modified files
+
+- Backend search: `packages/backend/src/routes/items.ts`, `parties.ts`, `sales.ts`, `purchases.ts`, `payments.ts`, `expenses.ts`; `packages/backend/src/services/reports.ts`.
+- Web search: `packages/web/src/components/dashboard-search.tsx`, `order-form.tsx`, `order-detail.tsx`; dashboard list pages, `packages/web/src/app/(dashboard)/reports/page.tsx`, and `packages/web/src/lib/services.ts`.
+- Order edit pages: `packages/web/src/app/(dashboard)/sales-orders/[id]/edit/page.tsx` and `packages/web/src/app/(dashboard)/purchase-orders/[id]/edit/page.tsx`.
+- Payment receipt from preceding checkpoint: `packages/web/src/lib/pdf.ts`, `packages/web/src/app/(dashboard)/payments/page.tsx`, and `packages/web/src/app/(dashboard)/payments/[id]/page.tsx`.
+- Partial fulfillment: `packages/backend/prisma/schema.prisma`, `packages/backend/src/validations/order.ts`, `packages/backend/src/services/orders.ts`, `packages/backend/src/routes/orders.ts`, `packages/backend/src/services/backup.ts`, `packages/web/src/lib/orders.ts`, `packages/web/src/components/order-detail.tsx`, `packages/web/src/components/order-list.tsx`, and `scripts/order-test.mjs`.
+- Checkpoint documentation: `PROJECT_PROGRESS.md`, `API_DOCUMENTATION.md`, `DATABASE_SCHEMA_CHANGES.md`, `FEATURE_DETECTION_REPORT.md`, `FEATURE_IMPLEMENTATION_REPORT.md`, `PENDING_INTEGRATIONS.md`, and `TEST_REPORT.md`.
+- Cloud connection support: `docker-compose.yml` and `DATABASE_INTEGRATION_TOMORROW.md`.
+- MongoDB rename: root `.env` database URI path and `packages/backend/prisma/schema.prisma` explicit `Shop` collection mapping.
+
+### Known issues and limits
+
+- Partial fulfillment is implemented in source, but its isolated API workflow and backup restore assertions have not executed. Do not treat it as runtime verified until those tests pass.
+- Atlas is connected through the private root `.env` URI; the user rotated the database password. Do not print or share the URI.
+- Atlas database was intentionally initialized as a fresh start; prior deleted records were not recovered and no seed data was added.
+- Search covers relevant text fields and exact numeric matches. Formatted phone numbers can require matching the stored digit/text representation.
+- Main-stack rebuild and UI comparison remain blocked until Docker Desktop named-pipe access is available in this shell. A read-only `docker compose -p powerpoint-expansion-test ps` retry returned permission denied.
+- Existing isolated API/browser scenarios remain failing as recorded in `TEST_REPORT.md`; this checkpoint only reran backend/web TypeScript checks.
+
+## 14-phase status
+
+| Phase | State | Current evidence / remaining work |
+|---|---|---|
+| 1. Project inspection | Complete for current checkpoint | Full audit and individual feature matrix updated. |
+| 2. UI preservation | Partial | 39 screens captured; appearance settings were added as requested. Compare all 39 screens after rebuilding the main stack. |
+| 3. Business features | Partial | Order editing and partial fulfillment source are implemented; isolated workflow verification, returns/credits, durable stock history, advanced accounting, and other modules remain. |
+| 4. Sessions/devices | Partial | Opaque sessions are revocable; explicit runtime revocation/CSRF tests remain. Legacy JWTs are rejected; old clients must reauthenticate. |
+| 5. PWA/mobile | Partial | Source/build/baseline present; physical install/offline tests pending. |
+| 6. Database/backend | Partial | Fresh Atlas `Power-Point` database connected, schema/indexes applied, safe temporary read/write verified; production hosting/deployment and application HTTP health remain pending. |
+| 7. Financial accuracy | Partial | Decimal calculations exist; `Float` persistence and full precision migration pending. |
+| 8. External integrations | Architecture prepared; providers inactive | Server-side provider contracts and readiness rule added. No external credentials/adapters or successful real provider tests; see `INTEGRATION_ARCHITECTURE.md`. |
+| 9. Security | Scoped source fixes complete; operational checks pending | Cookie mutation Origin checks, secret defaults, proxy trust, login throttle, logs, image assets hardened. Atlas grants, HTTPS runtime tests, shared rate-limit store, and legacy bearer token revocation remain. |
+| 10. Automated testing | Test harness improved; runtime suite blocked | Isolated Compose target added. 3 security tests, all typechecks, backend/web production build and Compose validation passed. API/browser suite could not start because Docker pipe access was denied. |
+| 11. Deployment preparation | Prepared; not deployed | Production env rules, schema release gate, health, HTTPS/cookie/CORS, backup/restore and monitoring instructions updated. No cloud host or deployment activated. |
+| 12. Work without cloud DB | Substantial checkpoint complete | Audit, UI baseline, docs, test infrastructure complete; more local modules possible. |
+| 13. Incremental strategy | In progress | Stop at clean checkpoints; do not rush or silently skip features. |
+| 14. Required documentation | All 10 files present and updated | Continue updating with each actual implementation/test result. |
+
+## Next safe steps
+
+1. Start only the disposable test stack in `TEST_PLAN.md`; do not run mutating suites against the main stack or Atlas.
+2. Run the guarded API and Playwright suites on ports 4001/3001 and fix failures while recording actual outputs.
+3. Continue the pending returns/credit-note, accounting, inventory-ledger, and remaining local modules after the test checkpoint.
+4. Compare the rebuilt UI against the 39-screen baseline when Docker is reachable.
+5. Verify Atlas roles/network/TLS/snapshots in the Atlas console; do not expose credentials in chat or documentation.
+6. Keep real provider activation and production deployment pending provider setup, sandbox checks, and explicit approval.
+
+## Phase 8–11 completed checkpoint — 2026-12-12
+
+### Completed in this checkpoint
+
+- Phase 8: added server-side contracts for WhatsApp, SMS, email, payments/webhooks, e-invoice/e-way bill, and online-store sync. Provider credential presence cannot set `active=true`; local barcode/PDF/CSV/browser print capabilities are described accurately. Real provider adapters, credentials, tests, XLSX, and thermal protocols remain pending.
+- Phase 9: exact allowed Origin is required on cookie-backed writes; opaque sessions also require timing-safe CSRF tokens. Retired JWT acceptance/issuance and removed its dependency so every supported session is revocable; disabled trusted proxies unless explicitly configured; lowered failed-auth limit to 10 per 15 minutes per process; sanitized API and seed error logs; and validated image URL/PNG input. Existing JWT-only clients must sign in again.
+- Phase 10: added `docker-compose.test.yml`, security unit tests, guarded session test Origin handling, CI execution of security tests, and a coverage plan. Runtime API/Playwright checks are not reported as passing.
+- Phase 11: startup schema sync can be disabled with `PRISMA_DB_PUSH_ON_START=false`; deployment guide now requires a separately reviewed schema release step and documents production environment, HTTPS, persistent sessions, CORS, health, monitoring, backups, restore, and rollback prerequisites.
+
+### Modified files
+
+- Backend: `packages/backend/src/config.ts`, `app.ts`, `middleware/auth.ts`, `middleware/error.ts`, `middleware/rateLimit.ts`, `index.ts`, `seed.ts`, `prisma/seed.ts`, `types.ts`, `routes/auth.ts`, `validations/shop.ts`, new `security/assets.ts`, new `integrations/contracts.ts`, new `test/security.test.ts`, `docker-entrypoint.sh`, `.env.example`, and `package.json`.
+- Root: `.env` (removed obsolete JWT secret setting; database URI remains private), `package.json`, `package-lock.json`, `.env.example`, `docker-compose.yml`, new `docker-compose.test.yml`, `.github/workflows/ci.yml`, `scripts/session-test.mjs`, `README.md`, `API_DOCUMENTATION.md`, `DATABASE_INTEGRATION_TOMORROW.md`, `EXISTING_PROJECT_AUDIT.md`, `FEATURE_DETECTION_REPORT.md`, `DEPLOYMENT_GUIDE.md`, `INTEGRATION_ARCHITECTURE.md`, `SECURITY_REVIEW.md`, `TEST_PLAN.md`, `TEST_REPORT.md`, `PENDING_INTEGRATIONS.md`, and `PROJECT_PROGRESS.md`.
+
+### Backup and verification
+
+- Before these edits: complete backup at `C:\Users\hazim\Project_Backup_Before_Phases_8_11_12-12-2026`; 206 source files copied, 206 present, 0 missing, hidden `.env` included, generated folders excluded.
+- `npm run test:security`: PASS (3/3).
+- `npm run typecheck`: PASS (backend, web, mobile).
+- `npm run build`: PASS after session-token retirement (backend and Next.js production build; 39 route entries).
+- Isolated test Compose config: PASS.
+- Isolated test stack launch: BLOCKED by Docker Desktop named-pipe permission denial before any test container started. No broad integration, browser, Atlas mutation, or production test ran.
+
+### Remaining and exact next steps
+
+1. In PowerShell with Docker Desktop available, start only the test target: `docker compose -f docker-compose.test.yml -p powerpoint-isolated-tests up -d --build --wait`.
+2. Run guarded suites in `TEST_PLAN.md` against ports 4001/3001; record actual output in `TEST_REPORT.md` and fix failures.
+3. Confirm Atlas database-user grants, IP allowlist, TLS, snapshot, and restore outside this repository; the code cannot inspect provider permissions.
+4. Add actual vendor adapters only after provider choice/credentials and test in provider sandbox; leave production deployment stopped pending approval.
+
+## Dashboard personalization checkpoint — 2026-12-13
+
+- Greeting now uses the signed-in user's first name, with staggered word reveal, a subtle animated gold aura/orbit, and reduced-motion support.
+- App top bar now centers the configured shop name in the existing display font; the page breadcrumb stays on the left and controls stay on the right.
+- Modified: `packages/web/src/app/(dashboard)/dashboard/page.tsx`, `packages/web/src/components/app-shell.tsx`, `packages/web/src/app/globals.css`, `PROJECT_PROGRESS.md`.
+- Pre-change backup: `C:\Users\hazim\Project_Backup_Before_Dashboard_12-13-2026` (213 files, hash-verified, no missing files, `.env` included).
+- No automated tests or build were run for this visual change.
+
+## Documentation map
+
+- Architecture/current state: `EXISTING_PROJECT_AUDIT.md`
+- Every requested feature/status: `FEATURE_DETECTION_REPORT.md`
+- UI baseline/preservation: `EXISTING_FEATURES_PRESERVATION_REPORT.md`
+- Implementation history/current checkpoint: `FEATURE_IMPLEMENTATION_REPORT.md`
+- Schema state/future changes: `DATABASE_SCHEMA_CHANGES.md`
+- Cloud handoff: `DATABASE_INTEGRATION_TOMORROW.md`
+- API surface: `API_DOCUMENTATION.md`
+- Actual tests: `TEST_REPORT.md`
+- Deployment: `DEPLOYMENT_GUIDE.md`
+- Pending providers/modules/defects: `PENDING_INTEGRATIONS.md`
+
+## Password recovery checkpoint — 2026-12-13
+
+### Completed
+
+- Added public forgot-password and reset-password API routes with generic account-enumeration-resistant responses, a five-attempt/15-minute IP rate limit, one-minute per-account resend cooldown, 32-byte random one-time tokens stored only as SHA-256 hashes, and 15-minute expiry.
+- Password reset validates the existing password policy, clears reset credentials atomically, hashes the new password with bcrypt cost 12, and revokes the user's active sessions.
+- Added SMTP delivery adapter and environment configuration. Recovery endpoint reports SMTP unavailable until all required settings exist; sending failures are sanitized in logs and reset credentials are cleared.
+- Added forgot/reset screens and login link. Reset token is removed from the browser address bar after load.
+- Added optional Prisma user fields and a token-hash index. Deployment guide explains SMTP and schema rollout.
+
+### Modified files
+
+- `packages/backend/prisma/schema.prisma`
+- `packages/backend/src/config.ts`
+- `packages/backend/src/middleware/rateLimit.ts`
+- `packages/backend/src/routes/auth.ts`
+- `packages/backend/src/services/password-reset-email.ts` (new)
+- `packages/backend/src/validations/auth.ts`
+- `packages/backend/package.json`, root `package-lock.json`
+- `packages/backend/.env.example`, root `.env.example`, `docker-compose.yml`
+- `packages/web/src/app/(auth)/forgot-password/page.tsx` (new)
+- `packages/web/src/app/(auth)/reset-password/page.tsx` (new)
+- `packages/web/src/app/(auth)/login/page.tsx`
+- `packages/web/src/components/auth-shell.tsx`
+- `packages/web/src/lib/services.ts`
+- `DEPLOYMENT_GUIDE.md`, `PROJECT_PROGRESS.md`
+
+### Backup, verification, and pending actions
+
+- Pre-change backup: `C:\Users\hazim\Project_Backup_Before_Password_Recovery_12-13-2026` (213 files copied and verified; `.env` retained in the secure backup; generated folders excluded).
+- Lockfile update succeeded with `npm install --package-lock-only --ignore-scripts --workspace packages/backend`.
+- Automated tests and builds were not run.
+- SMTP credentials are not configured, so real email delivery is not active yet. Set the six SMTP variables privately, set `FRONTEND_URL`, and restart/rebuild backend.
+- Review/apply Prisma schema changes to the intended database before production rollout. Do not deploy until the schema and SMTP settings are ready.
+- Exact next steps: configure SMTP privately → apply Prisma schema change to the intended database → rebuild/restart backend and frontend → request a recovery email and verify one-time expiry/session revocation.

@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Builds and generated output
+.next/
+dist/
+build/
+.expo/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+!.env.example
+!**/.env.example
+
+# Runtime
+*.log
+npm-debug.log*
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+
+# Backups can contain financial and personal data
+backups/
+*.backup.json
+
+# IDE
+.vscode/
+.idea/

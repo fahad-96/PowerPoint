@@ -1,0 +1,677 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  STAFF
+  ACCOUNTANT
+}
+
+enum GstType {
+  INTRA
+  INTER
+}
+
+enum Unit {
+  NOS
+  PCS
+  KG
+  GM
+  MTR
+  CM
+  FEET
+  BOX
+  PACK
+  SET
+  LTR
+  ML
+  ROLL
+  PAIR
+  DOZEN
+  BAG
+  OTHER
+}
+
+enum SaleStatus {
+  DRAFT
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PurchaseStatus {
+  DRAFT
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  PARTIALLY_FULFILLED
+  FULFILLED
+  CANCELLED
+}
+
+enum PaymentType {
+  CASH
+  CREDIT
+}
+
+enum PartyType {
+  CUSTOMER
+  SUPPLIER
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  CHEQUE
+  ADJUSTMENT
+  OTHER
+}
+
+enum PaymentDirection {
+  RECEIPT
+  PAYMENT
+  ADJUSTMENT
+}
+
+enum ExpenseCategory {
+  RENT
+  SALARY
+  UTILITIES
+  ELECTRICITY
+  INTERNET
+  TRANSPORT
+  MARKETING
+  MAINTENANCE
+  OFFICE_SUPPLIES
+  PROFESSIONAL_FEES
+  TAXES
+  INSURANCE
+  OTHER
+}
+
+enum BackupFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  MANUAL
+}
+
+model Shop {
+  id               String     @id @default(auto()) @map("_id") @db.ObjectId
+  name             String
+  legalName        String?
+  pan              String?
+  website          String?
+  bankName         String?
+  bankAccountName  String?
+  bankAccountNumber String?
+  bankIfsc         String?
+  bankBranch       String?
+  upiId            String?
+  upiQrUrl          String?
+  email            String?
+  phone            String?
+  gstin            String?
+  address          String?
+  city             String?
+  state            String?
+  stateCode        String?
+  pincode          String?
+  logoUrl          String?
+  invoicePrefix    String     @default("INV")
+  purchasePrefix   String     @default("PUR")
+  invoiceSequence  Int        @default(0)
+  purchaseSequence Int        @default(0)
+  paymentSequence  Int        @default(0)
+  salesOrderSequence Int     @default(0)
+  purchaseOrderSequence Int  @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  users            User[]
+  sessions         UserSession[]
+  items            Item[]
+  customers        Customer[]
+  suppliers        Supplier[]
+  sales            Sale[]
+  saleItems        SaleItem[]
+  purchases        Purchase[]
+  purchaseItems    PurchaseItem[]
+  payments         Payment[]
+  expenses         Expense[]
+  salesOrders      SalesOrder[]
+  salesOrderItems  SalesOrderItem[]
+  purchaseOrders   PurchaseOrder[]
+  purchaseOrderItems PurchaseOrderItem[]
+  settings         Settings?
+
+  @@map("Shop")
+  @@index([name])
+}
+
+model User {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String    @db.ObjectId
+  name        String
+  email       String    @unique
+  password    String
+  phone       String?
+  role        Role      @default(STAFF)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  passwordResetTokenHash String?
+  passwordResetExpiresAt DateTime?
+  passwordResetRequestedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  shop        Shop      @relation(fields: [shopId], references: [id])
+  sessions    UserSession[]
+  sales       Sale[]
+  purchases   Purchase[]
+  payments    Payment[]
+  expenses    Expense[]
+  salesOrders SalesOrder[]
+  purchaseOrders PurchaseOrder[]
+
+  @@index([shopId, role])
+  @@index([shopId, isActive])
+  @@index([passwordResetTokenHash])
+}
+
+model UserSession {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String    @db.ObjectId
+  userId      String    @db.ObjectId
+  secretHash  String    @unique
+  csrfToken   String
+  deviceName  String?
+  rememberMe  Boolean   @default(true)
+  userAgent   String?
+  ipAddress   String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  shop        Shop      @relation(fields: [shopId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([shopId, userId, expiresAt])
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Item {
+  id               String         @id @default(auto()) @map("_id") @db.ObjectId
+  shopId           String         @db.ObjectId
+  name             String
+  sku              String?
+  barcode          String?
+  brand            String?
+  description      String?
+  category         String?
+  location         String?
+  hsnCode          String?
+  unit             Unit           @default(NOS)
+  purchasePrice    Float        @default(0)
+  sellingPrice     Float        @default(0)
+  wholesalePrice   Float        @default(0)
+  mrp              Float?
+  gstRate          Float        @default(18)
+  stock            Float        @default(0)
+  lowStockThreshold Float       @default(5)
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  shop             Shop           @relation(fields: [shopId], references: [id])
+  saleItems        SaleItem[]
+  purchaseItems    PurchaseItem[]
+  salesOrderItems  SalesOrderItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+
+  @@index([shopId, name])
+  @@index([shopId, sku])
+  @@index([shopId, barcode])
+  @@index([shopId, brand])
+  @@index([shopId, category])
+  @@index([shopId, stock])
+  @@index([shopId, isActive])
+}
+
+model Customer {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId         String    @db.ObjectId
+  name           String
+  phone          String?
+  email          String?
+  gstin          String?
+  pan            String?
+  notes          String?
+  address        String?
+  city           String?
+  state          String?
+  stateCode      String?
+  pincode        String?
+  openingBalance Float   @default(0)
+  balance        Float   @default(0)
+  creditLimit    Float   @default(0)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  shop           Shop      @relation(fields: [shopId], references: [id])
+  sales          Sale[]
+  payments       Payment[]
+  salesOrders    SalesOrder[]
+
+  @@index([shopId, name])
+  @@index([shopId, phone])
+  @@index([shopId, balance])
+  @@index([shopId, isActive])
+}
+
+model Supplier {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  shopId         String     @db.ObjectId
+  name           String
+  contactPerson  String?
+  phone          String?
+  email          String?
+  gstin          String?
+  pan            String?
+  notes          String?
+  address        String?
+  city           String?
+  state          String?
+  stateCode      String?
+  pincode        String?
+  openingBalance Float    @default(0)
+  balance        Float    @default(0)
+  creditLimit    Float    @default(0)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  shop           Shop       @relation(fields: [shopId], references: [id])
+  purchases      Purchase[]
+  payments       Payment[]
+  purchaseOrders PurchaseOrder[]
+
+  @@index([shopId, name])
+  @@index([shopId, phone])
+  @@index([shopId, balance])
+  @@index([shopId, isActive])
+}
+
+model Sale {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  shopId          String        @db.ObjectId
+  customerId      String?       @db.ObjectId
+  customerName    String?
+  customerPhone   String?
+  createdById     String        @db.ObjectId
+  invoiceNumber   String
+  invoiceSequence Int
+  invoiceDate     DateTime
+  dueDate         DateTime?
+  gstType         GstType
+  paymentType     PaymentType
+  paymentMode     PaymentMode?
+  status          SaleStatus    @default(COMPLETED)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  subtotal        Float       @default(0)
+  discount        Float       @default(0)
+  orderDiscount   Float       @default(0)
+  taxableAmount   Float       @default(0)
+  cgstAmount      Float       @default(0)
+  sgstAmount      Float       @default(0)
+  igstAmount      Float       @default(0)
+  totalGst        Float       @default(0)
+  roundOff        Float       @default(0)
+  grandTotal      Float       @default(0)
+  paidAmount      Float       @default(0)
+  balanceAmount   Float       @default(0)
+  notes           String?
+  cancelledAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  shop            Shop          @relation(fields: [shopId], references: [id])
+  customer        Customer?     @relation(fields: [customerId], references: [id])
+  createdBy       User          @relation(fields: [createdById], references: [id])
+  items           SaleItem[]
+  payments        Payment[]
+  convertedFromOrders SalesOrder[]
+
+  @@unique([shopId, invoiceNumber])
+  @@unique([shopId, invoiceSequence])
+  @@index([shopId, invoiceDate])
+  @@index([shopId, customerId, invoiceDate])
+  @@index([shopId, status, invoiceDate])
+  @@index([shopId, paymentStatus])
+}
+
+model SaleItem {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String   @db.ObjectId
+  saleId        String   @db.ObjectId
+  itemId        String?  @db.ObjectId
+  isCustom      Boolean  @default(false)
+  itemName      String
+  description   String?
+  hsnCode       String?
+  unit          Unit     @default(NOS)
+  quantity      Float
+  rate          Float
+  discount      Float  @default(0)
+  gstRate       Float  @default(0)
+  purchasePrice Float  @default(0)
+  taxableAmount Float  @default(0)
+  cgstAmount    Float  @default(0)
+  sgstAmount    Float  @default(0)
+  igstAmount    Float  @default(0)
+  totalAmount   Float  @default(0)
+  shop          Shop     @relation(fields: [shopId], references: [id])
+  sale          Sale     @relation(fields: [saleId], references: [id])
+  item          Item?    @relation(fields: [itemId], references: [id])
+
+  @@index([shopId, saleId])
+  @@index([shopId, itemId])
+  @@index([saleId])
+}
+
+model Purchase {
+  id                 String         @id @default(auto()) @map("_id") @db.ObjectId
+  shopId             String         @db.ObjectId
+  supplierId         String         @db.ObjectId
+  createdById        String         @db.ObjectId
+  billNumber         String
+  supplierBillNumber String?
+  billSequence       Int
+  billDate           DateTime
+  dueDate            DateTime?
+  gstType            GstType
+  paymentType        PaymentType
+  paymentMode        PaymentMode?
+  status             PurchaseStatus @default(COMPLETED)
+  paymentStatus      PaymentStatus  @default(UNPAID)
+  subtotal           Float        @default(0)
+  discount           Float        @default(0)
+  orderDiscount      Float        @default(0)
+  taxableAmount      Float        @default(0)
+  cgstAmount         Float        @default(0)
+  sgstAmount         Float        @default(0)
+  igstAmount         Float        @default(0)
+  totalGst           Float        @default(0)
+  roundOff           Float        @default(0)
+  grandTotal         Float        @default(0)
+  paidAmount         Float        @default(0)
+  balanceAmount      Float        @default(0)
+  notes              String?
+  cancelledAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  shop               Shop           @relation(fields: [shopId], references: [id])
+  supplier           Supplier       @relation(fields: [supplierId], references: [id])
+  createdBy          User           @relation(fields: [createdById], references: [id])
+  items              PurchaseItem[]
+  payments           Payment[]
+  convertedFromOrders PurchaseOrder[]
+
+  @@unique([shopId, billNumber])
+  @@unique([shopId, billSequence])
+  @@index([shopId, billDate])
+  @@index([shopId, supplierId, billDate])
+  @@index([shopId, status, billDate])
+  @@index([shopId, paymentStatus])
+}
+
+model PurchaseItem {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String   @db.ObjectId
+  purchaseId    String   @db.ObjectId
+  itemId        String   @db.ObjectId
+  itemName      String
+  hsnCode       String?
+  unit          Unit     @default(NOS)
+  quantity      Float
+  rate          Float
+  discount      Float  @default(0)
+  gstRate       Float  @default(0)
+  taxableAmount Float  @default(0)
+  cgstAmount    Float  @default(0)
+  sgstAmount    Float  @default(0)
+  igstAmount    Float  @default(0)
+  totalAmount   Float  @default(0)
+  shop          Shop     @relation(fields: [shopId], references: [id])
+  purchase      Purchase @relation(fields: [purchaseId], references: [id])
+  item          Item     @relation(fields: [itemId], references: [id])
+
+  @@index([shopId, purchaseId])
+  @@index([shopId, itemId])
+  @@index([purchaseId])
+}
+
+model Payment {
+  id            String           @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String           @db.ObjectId
+  customerId    String?          @db.ObjectId
+  supplierId    String?          @db.ObjectId
+  saleId        String?          @db.ObjectId
+  purchaseId    String?          @db.ObjectId
+  createdById   String           @db.ObjectId
+  paymentNumber String
+  sequence      Int
+  partyType     PartyType
+  direction     PaymentDirection
+  amount        Float
+  paymentDate   DateTime
+  paymentMode   PaymentMode      @default(CASH)
+  reference     String?
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  shop          Shop             @relation(fields: [shopId], references: [id])
+  customer      Customer?        @relation(fields: [customerId], references: [id])
+  supplier      Supplier?        @relation(fields: [supplierId], references: [id])
+  sale          Sale?            @relation(fields: [saleId], references: [id])
+  purchase      Purchase?        @relation(fields: [purchaseId], references: [id])
+  createdBy     User             @relation(fields: [createdById], references: [id])
+
+  @@unique([shopId, paymentNumber])
+  @@unique([shopId, sequence])
+  @@index([shopId, paymentDate])
+  @@index([shopId, customerId, paymentDate])
+  @@index([shopId, supplierId, paymentDate])
+  @@index([shopId, saleId])
+  @@index([shopId, purchaseId])
+  @@index([shopId, direction, paymentDate])
+}
+
+model Expense {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String          @db.ObjectId
+  createdById String          @db.ObjectId
+  category    ExpenseCategory
+  amount      Float
+  expenseDate DateTime
+  description String?
+  vendor      String?
+  paymentMode PaymentMode     @default(CASH)
+  reference   String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  shop        Shop            @relation(fields: [shopId], references: [id])
+  createdBy   User            @relation(fields: [createdById], references: [id])
+
+  @@index([shopId, expenseDate])
+  @@index([shopId, category, expenseDate])
+}
+
+model Settings {
+  id                  String          @id @default(auto()) @map("_id") @db.ObjectId
+  shopId              String          @unique @db.ObjectId
+  currency            String          @default("INR")
+  currencySymbol      String          @default("₹")
+  defaultGstRate      Float         @default(18)
+  roundOff            Boolean         @default(true)
+  lowStockAlert       Boolean         @default(true)
+  lowStockThreshold   Float           @default(5)
+  invoiceFooter       String?
+  termsAndConditions  String?
+  autoBackup          Boolean         @default(false)
+  backupFrequency     BackupFrequency @default(WEEKLY)
+  financialYearStart  Int             @default(4)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  shop                Shop            @relation(fields: [shopId], references: [id])
+}
+
+model SalesOrder {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String        @db.ObjectId
+  customerId    String?       @db.ObjectId
+  createdById   String        @db.ObjectId
+  orderNumber   String
+  sequence      Int
+  orderDate     DateTime
+  expectedDate  DateTime?
+  status        OrderStatus   @default(DRAFT)
+  gstType       GstType
+  subtotal      Float         @default(0)
+  discount      Float         @default(0)
+  orderDiscount Float         @default(0)
+  taxableAmount Float         @default(0)
+  cgstAmount    Float         @default(0)
+  sgstAmount    Float         @default(0)
+  igstAmount    Float         @default(0)
+  totalGst      Float         @default(0)
+  grandTotal    Float         @default(0)
+  fulfilledDiscount Float     @default(0)
+  fulfillmentCount Int         @default(0)
+  fulfillments  Json?
+  notes         String?
+  convertedSaleId String?     @db.ObjectId
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  shop          Shop          @relation(fields: [shopId], references: [id])
+  customer      Customer?     @relation(fields: [customerId], references: [id])
+  createdBy     User          @relation(fields: [createdById], references: [id])
+  convertedSale Sale?         @relation(fields: [convertedSaleId], references: [id])
+  items         SalesOrderItem[]
+
+  @@unique([shopId, orderNumber])
+  @@unique([shopId, sequence])
+  @@index([shopId, orderDate])
+  @@index([shopId, customerId, orderDate])
+  @@index([shopId, status, orderDate])
+  @@index([shopId, convertedSaleId])
+}
+
+model SalesOrderItem {
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String     @db.ObjectId
+  orderId       String     @db.ObjectId
+  itemId        String?    @db.ObjectId
+  itemName      String
+  hsnCode       String?
+  unit          Unit       @default(NOS)
+  quantity      Float
+  fulfilledQuantity Float @default(0)
+  rate          Float
+  discount      Float      @default(0)
+  fulfilledDiscount Float @default(0)
+  gstRate       Float      @default(0)
+  taxableAmount Float      @default(0)
+  cgstAmount    Float      @default(0)
+  sgstAmount    Float      @default(0)
+  igstAmount    Float      @default(0)
+  totalAmount   Float      @default(0)
+  shop          Shop       @relation(fields: [shopId], references: [id])
+  order         SalesOrder @relation(fields: [orderId], references: [id])
+  item          Item?      @relation(fields: [itemId], references: [id])
+
+  @@index([shopId, orderId])
+  @@index([shopId, itemId])
+}
+
+model PurchaseOrder {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String        @db.ObjectId
+  supplierId    String        @db.ObjectId
+  createdById   String        @db.ObjectId
+  orderNumber   String
+  sequence      Int
+  orderDate     DateTime
+  expectedDate  DateTime?
+  status        OrderStatus   @default(DRAFT)
+  gstType       GstType
+  subtotal      Float         @default(0)
+  discount      Float         @default(0)
+  orderDiscount Float         @default(0)
+  taxableAmount Float         @default(0)
+  cgstAmount    Float         @default(0)
+  sgstAmount    Float         @default(0)
+  igstAmount    Float         @default(0)
+  totalGst      Float         @default(0)
+  grandTotal    Float         @default(0)
+  fulfilledDiscount Float     @default(0)
+  fulfillmentCount Int         @default(0)
+  fulfillments  Json?
+  notes         String?
+  convertedPurchaseId String? @db.ObjectId
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  shop          Shop          @relation(fields: [shopId], references: [id])
+  supplier      Supplier      @relation(fields: [supplierId], references: [id])
+  createdBy     User          @relation(fields: [createdById], references: [id])
+  convertedPurchase Purchase? @relation(fields: [convertedPurchaseId], references: [id])
+  items         PurchaseOrderItem[]
+
+  @@unique([shopId, orderNumber])
+  @@unique([shopId, sequence])
+  @@index([shopId, orderDate])
+  @@index([shopId, supplierId, orderDate])
+  @@index([shopId, status, orderDate])
+  @@index([shopId, convertedPurchaseId])
+}
+
+model PurchaseOrderItem {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  shopId        String        @db.ObjectId
+  orderId       String        @db.ObjectId
+  itemId        String        @db.ObjectId
+  itemName      String
+  hsnCode       String?
+  unit          Unit          @default(NOS)
+  quantity      Float
+  fulfilledQuantity Float @default(0)
+  rate          Float
+  discount      Float         @default(0)
+  fulfilledDiscount Float @default(0)
+  gstRate       Float         @default(0)
+  taxableAmount Float         @default(0)
+  cgstAmount    Float         @default(0)
+  sgstAmount    Float         @default(0)
+  igstAmount    Float         @default(0)
+  totalAmount   Float         @default(0)
+  shop          Shop          @relation(fields: [shopId], references: [id])
+  order         PurchaseOrder @relation(fields: [orderId], references: [id])
+  item          Item          @relation(fields: [itemId], references: [id])
+
+  @@index([shopId, orderId])
+  @@index([shopId, itemId])
+}

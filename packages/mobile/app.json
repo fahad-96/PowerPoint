@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Power Point Electricals",
+    "slug": "power-point-electricals",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/power-point-emblem.png",
+    "scheme": "powerpoint",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0b0a08",
+    "primaryColor": "#e8c34d",
+    "newArchEnabled": true,
+    "plugins": ["expo-secure-store"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.powerpoint.billing"
+    },
+    "android": {
+      "package": "com.powerpoint.billing",
+      "softwareKeyboardLayoutMode": "pan",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/power-point-emblem.png",
+        "backgroundColor": "#0b0a08"
+      }
+    },
+    "extra": {
+      "apiUrl": "http://localhost:4000/api"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Run security guard unit tests
+        run: npm run test:security
+
+      - name: Build backend and web
+        run: npm run build
+
+      - name: Typecheck all packages
+        run: npm run typecheck
+
+      - name: Bundle mobile app
+        run: npm run build:mobile
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Validate isolated test stack configuration
+        run: docker compose -f docker-compose.test.yml config --quiet
