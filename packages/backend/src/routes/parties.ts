@@ -8,6 +8,7 @@ import { partyStatement } from "../services/statements";
 import { getAuth } from "../types";
 import { AppError } from "../utils/errors";
 import { decimal, number } from "../utils/money";
+import { tokenSearchClauses } from "../utils/search";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
 import { dateQuery, idParams } from "../validations/common";
 import { adjustCreditSchema, creditLimitSchema, customerCreateSchema, customerUpdateSchema, partyQuerySchema, supplierCreateSchema, supplierUpdateSchema } from "../validations/party";
@@ -30,7 +31,7 @@ export function createPartyRouter(partyType: PartyType): Router {
       shopId: getAuth(req).shopId,
       ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
       ...(query.hasBalance !== undefined ? { balance: query.hasBalance ? { not: 0 } : 0 } : {}),
-      ...(query.search ? { OR: searchableFields.map((field) => ({ [field]: { contains: query.search } })) } : {}),
+      ...(query.search ? { AND: tokenSearchClauses(searchableFields, query.search) } : {}),
     };
     const [items, total] = await Promise.all([
       delegate.findMany({ where, orderBy: { createdAt: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),

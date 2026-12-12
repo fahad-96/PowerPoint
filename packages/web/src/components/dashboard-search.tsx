@@ -50,7 +50,7 @@ export function DashboardSearch() {
       <span className="hidden text-[9px] uppercase tracking-wider text-[var(--muted)] sm:inline">Search everything</span>
     </label>
     {open && debounced.trim().length >= 2 && <div className="absolute inset-x-0 top-[calc(100%+8px)] max-h-[min(70vh,520px)] overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-2xl">
-      {query.isFetching && <p className="px-3 py-2 text-xs text-[var(--muted)]">Searching your records…</p>}
+      {query.isFetching && !query.data && <p className="px-3 py-2 text-xs text-[var(--muted)]">Searching your records…</p>}
       {!query.isFetching && !results.length && <p className="px-3 py-4 text-xs text-[var(--muted)]">No matching records found.</p>}
       {results.map((result, index) => <Link key={`${result.kind}-${result.title}-${index}`} href={result.href} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-gold/10"><span className="w-20 shrink-0 text-[9px] font-bold uppercase tracking-wider text-gold">{result.kind}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{result.title}</span><span className="mt-0.5 block truncate text-[10px] text-[var(--muted)]">{result.detail}</span></span><ArrowUpRight className="h-3.5 w-3.5 text-[var(--muted)]" /></Link>)}
     </div>}

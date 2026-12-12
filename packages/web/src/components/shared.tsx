@@ -3,8 +3,8 @@
 import { BrandEmblem } from './brand-emblem';
 
 import { ReactNode, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Bell, CheckCircle2, ChevronRight, Info, Loader2, RefreshCw, Search, Trash2, X, XCircle } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AlertTriangle, Bell, CheckCircle2, ChevronRight, Info, RefreshCw, Search, Trash2, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Button, Input, Modal, Skeleton } from './ui';
 import { cn, titleCase } from '@/lib/utils';
@@ -16,6 +16,14 @@ import { Badge } from './ui';
 export function Logo({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
   const shop = useStore((state) => state.shop);
   return <Link href="/dashboard" className="flex items-center gap-3"><span className="relative flex h-10 w-10 shrink-0 animate-breathe items-center justify-center overflow-hidden rounded-xl bg-gold-gradient text-[#211804] shadow-gold"><BrandEmblem alt={`${shop?.name || 'Power Point Electricals'} logo`} width={40} height={40} className="h-full w-full object-cover" /><span className="absolute inset-x-1 top-0 h-px bg-white/70" /></span>{!compact && <span><span className={cn('display-title block text-xl leading-none', light && 'text-[#f4efe3]')}>POWER <span className="gold-text">POINT</span></span><span className={cn('mt-1 block text-[8px] font-bold uppercase tracking-[.28em] text-[var(--muted)]', light && 'text-[#aaa28f]')}>Electricals</span></span>}</Link>;
+}
+export function AnimatedBrandMark({ size = 112, loop = true }: { size?: number; loop?: boolean }) {
+  const reduceMotion = useReducedMotion();
+  return <motion.div initial={reduceMotion ? false : { opacity: 0, scale: 0.72, rotate: -12 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }} className="brand-intro-mark relative grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size }}>
+    <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border border-gold/40" animate={reduceMotion ? undefined : { rotate: 360 }} transition={reduceMotion ? undefined : loop ? { duration: 8, repeat: Infinity, ease: 'linear' } : { duration: 0.48, ease: 'easeOut' }} />
+    <span aria-hidden="true" className="absolute inset-[7%] rounded-full border border-dashed border-gold/30" />
+    <BrandEmblem alt="Power Point Electricals" width={size} height={size} className="relative z-10 h-[78%] w-[78%] rounded-full object-cover shadow-glow" />
+  </motion.div>;
 }
 export function PageHeader({ title, description, eyebrow, actions, children }: { title: string; description?: string; eyebrow?: string; actions?: ReactNode; children?: ReactNode }) {
   return <div className="mb-6 animate-slide-up"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div>{eyebrow && <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-gold">{eyebrow}</p>}<h1 className="display-title text-3xl leading-tight sm:text-4xl">{title}</h1>{description && <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}</div>{children}</div>;
@@ -30,13 +38,13 @@ export function Notifications() {
   const { notifications, dismissNotification } = useStore();
   const icons = { success: CheckCircle2, error: XCircle, warning: AlertTriangle, info: Info };
   const colors = { success: 'text-emerald-500', error: 'text-red-500', warning: 'text-amber-500', info: 'text-blue-500' };
-  return <div aria-live="polite" className="pointer-events-none fixed right-4 top-4 z-[150] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"><AnimatePresence>{notifications.map((notification) => { const Icon = icons[notification.type]; return <motion.div key={notification.id} initial={{ opacity: 0, x: 40, scale: .97 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: 30, scale: .97 }} className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-2xl"><Icon className={cn('mt-0.5 h-5 w-5 shrink-0', colors[notification.type])} /><div className="min-w-0 flex-1"><p className="text-sm font-bold">{notification.title}</p>{notification.message && <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{notification.message}</p>}</div><button onClick={() => dismissNotification(notification.id)} className="text-[var(--muted)] hover:text-[var(--text)]" aria-label="Dismiss notification"><X className="h-4 w-4" /></button></motion.div>; })}</AnimatePresence></div>;
+  return <div aria-live="polite" className="toast-container pointer-events-none fixed right-4 top-4 z-[150] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"><AnimatePresence>{notifications.map((notification) => { const Icon = icons[notification.type]; return <motion.div key={notification.id} drag="y" dragSnapToOrigin dragElastic={{ top: .82, bottom: .08 }} onDragEnd={(_, info) => { if (info.offset.y < -42 || info.velocity.y < -480) dismissNotification(notification.id); }} whileDrag={{ scale: .98 }} initial={{ opacity: 0, x: 40, scale: .97 }} animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, y: -48, scale: .96, transition: { duration: .18 } }} className="pointer-events-auto flex touch-pan-x cursor-grab items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-2xl active:cursor-grabbing"><Icon className={cn('mt-0.5 h-5 w-5 shrink-0', colors[notification.type])} /><div className="min-w-0 flex-1"><p className="text-sm font-bold">{notification.title}</p>{notification.message && <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{notification.message}</p>}</div><button onClick={() => dismissNotification(notification.id)} className="text-[var(--muted)] hover:text-[var(--text)]" aria-label="Dismiss notification"><X className="h-4 w-4" /></button></motion.div>; })}</AnimatePresence></div>;
 }
 export function QueryError({ error, onRetry, title = 'Couldn’t load this data' }: { error: unknown; onRetry?: () => void; title?: string }) {
   return <div className="flex flex-col items-center px-5 py-12 text-center"><XCircle className="mb-3 h-7 w-7 text-red-500" /><h3 className="font-bold">{title}</h3><p className="mt-2 max-w-md text-xs leading-5 text-[var(--muted)]">{getErrorMessage(error)}</p>{onRetry && <Button className="mt-4" variant="outline" size="sm" onClick={onRetry} leftIcon={<RefreshCw className="h-3.5 w-3.5" />}>Try again</Button>}</div>;
 }
 export function PageLoader({ label = 'Loading workspace…' }: { label?: string }) {
-  return <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4"><div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-gradient text-[#211804] shadow-gold"><BrandEmblem alt="Power Point Electricals" width={56} height={56} className="h-full w-full rounded-2xl object-cover" /><span className="absolute -inset-2 -z-10 animate-ping rounded-2xl border border-gold/30" /></div><p className="flex items-center gap-2 text-xs font-medium text-[var(--muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{label}</p></div>;
+  return <div className="brand-loader-screen flex min-h-[36vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite"><AnimatedBrandMark size={56} loop={false} /><p className="text-xs font-medium text-[var(--muted)]">{label}</p></div>;
 }
 export function TableSkeleton() { return <div className="space-y-3 p-5">{Array.from({ length: 6 }).map((_, index) => <div className="flex gap-4" key={index}><Skeleton className="h-10 w-10" /><Skeleton className="h-10 flex-1" /><Skeleton className="h-10 w-24" /></div>)}</div>; }
 export function StatusBadge({ status }: { status?: string }) {

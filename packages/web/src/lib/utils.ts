@@ -12,6 +12,13 @@ export function asNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 export function clamp(value: number, min: number, max: number) { return Math.min(max, Math.max(min, value)); }
+/** Case-insensitive, token-order-independent search across a record's visible fields. */
+export function matchesSearch(values: unknown[], query?: string) {
+  const tokens = (query || '').normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/u).filter(Boolean);
+  if (!tokens.length) return true;
+  const haystack = values.map((value) => String(value ?? '').normalize('NFKC').toLocaleLowerCase());
+  return tokens.every((token) => haystack.some((value) => value.includes(token)));
+}
 export function round(value: number, decimals = 2) {
   const factor = 10 ** decimals;
   return Math.round((value + Number.EPSILON) * factor) / factor;

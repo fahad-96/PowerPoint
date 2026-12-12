@@ -1,5 +1,5 @@
 import api, { setCsrfToken } from './api';
-import { queryString } from './utils';
+import { matchesSearch, queryString } from './utils';
 import type {
   AuthData, CashBookReport, Customer, DashboardData, DayBookReport, Expense, GstReportRow, Gstr3bData, Item, ListParams,
   Paginated, Payment, PaymentPayload, ProfitLossData, Purchase, PurchasePayload, Sale,
@@ -424,17 +424,14 @@ export const reportService = {
   },
   stock: async (params: { from?: string; to?: string; search?: string }): Promise<StockReportRow[]> => {
     const raw = (await api.get<Raw>(`/reports/stock${queryString(normalizeParams(params))}`)).data;
-    const search = params.search?.toLowerCase();
-    return (raw.items || []).filter((item: Raw) => !search || [item.name, item.sku, item.hsnCode, item.barcode].some((value) => String(value || '').toLowerCase().includes(search))).map((item: Raw) => ({
+    return (raw.items || []).filter((item: Raw) => matchesSearch([item.name, item.sku, item.hsnCode, item.barcode], params.search)).map((item: Raw) => ({
       item: normalizeItem(item), closingStock: item.stock || 0, stockValue: item.stockValue || 0,
       openingStock: item.openingStock, stockIn: item.stockIn, stockOut: item.stockOut,
     }));
   },
   stockValuation: async (search?: string): Promise<StockValuationData> => {
     const raw = (await api.get<Raw>('/reports/stock')).data;
-    const needle = search?.trim().toLowerCase();
-    const numericNeedle = needle && /^\d+(?:\.\d+)?$/.test(needle) ? Number(needle) : null;
-    const items = (raw.items || []).filter((item: Raw) => !needle || [item.name, item.description, item.sku, item.hsnCode, item.barcode, item.brand, item.category].some((value) => String(value || '').toLowerCase().includes(needle)) || (numericNeedle !== null && [item.stock, item.stockValue, item.purchasePrice, item.sellingPrice, item.mrp].some((value) => Number(value) === numericNeedle))).map((item: Raw): StockReportRow => ({
+    const items = (raw.items || []).filter((item: Raw) => matchesSearch([item.name, item.description, item.sku, item.hsnCode, item.barcode, item.brand, item.category, item.stock, item.stockValue, item.purchasePrice, item.sellingPrice, item.mrp], search)).map((item: Raw): StockReportRow => ({
       item: normalizeItem(item), closingStock: item.stock || 0, stockValue: item.stockValue || 0,
       retailValue: item.retailValue || 0,
     }));

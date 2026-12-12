@@ -9,6 +9,7 @@ import { getAuth } from "../types";
 import { AppError } from "../utils/errors";
 import { dateRange } from "../utils/dates";
 import { money } from "../utils/money";
+import { insensitiveContains, searchTokens } from "../utils/search";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
 import { dateQuery, idParams } from "../validations/common";
 import { expenseCreateSchema, expenseQuerySchema, expenseUpdateSchema } from "../validations/expense";
@@ -19,19 +20,17 @@ expenseRouter.use(requireAuth, requireRole(...allRoles));
 
 expenseRouter.get("/", validate({ query: expenseQuerySchema }), asyncHandler(async (req, res) => {
   const query = req.query as unknown as import("zod").infer<typeof expenseQuerySchema>;
-  const categoryNeedle = query.search?.trim().toUpperCase().replace(/[\s-]+/g, "_");
   const expenseCategories = ["RENT", "SALARY", "UTILITIES", "ELECTRICITY", "INTERNET", "TRANSPORT", "MARKETING", "MAINTENANCE", "OFFICE_SUPPLIES", "PROFESSIONAL_FEES", "TAXES", "INSURANCE", "OTHER"];
-  const exactCategory = expenseCategories.find((category) => category === categoryNeedle);
   const where: Prisma.ExpenseWhereInput = {
     shopId: getAuth(req).shopId,
     ...(query.category ? { category: query.category } : {}),
     ...(query.paymentMode ? { paymentMode: query.paymentMode } : {}),
     ...(dateRange(query.startDate, query.endDate) ? { expenseDate: dateRange(query.startDate, query.endDate) } : {}),
-    ...(query.search ? { OR: [
-      { description: { contains: query.search } }, { vendor: { contains: query.search } }, { reference: { contains: query.search } },
-      ...(exactCategory ? [{ category: exactCategory as never }] : []),
-      ...(Number.isFinite(Number(query.search)) ? [{ amount: Number(query.search) }] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("description", token), insensitiveContains("vendor", token), insensitiveContains("reference", token),
+      ...(expenseCategories.includes(token.trim().toUpperCase().replace(/[\s-]+/g, "_")) ? [{ category: token.trim().toUpperCase().replace(/[\s-]+/g, "_") as never }] : []),
+      ...(Number.isFinite(Number(token)) ? [{ amount: Number(token) }] : []),
+    ] })) as Prisma.ExpenseWhereInput[] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.expense.findMany({ where, include: expenseInclude, orderBy: { expenseDate: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),

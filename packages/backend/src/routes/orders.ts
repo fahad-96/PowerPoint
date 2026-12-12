@@ -19,6 +19,7 @@ import { getAuth } from "../types";
 import { dateRange } from "../utils/dates";
 import { AppError } from "../utils/errors";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
+import { insensitiveContains, searchTokens } from "../utils/search";
 import { idParams } from "../validations/common";
 import { orderFulfillmentSchema, orderQuerySchema, purchaseOrderCreateSchema, purchaseOrderUpdateSchema, salesOrderCreateSchema, salesOrderUpdateSchema } from "../validations/order";
 
@@ -31,12 +32,12 @@ salesOrderRouter.get("/", validate({ query: orderQuerySchema }), asyncHandler(as
     shopId: getAuth(req).shopId,
     ...(query.status ? { status: query.status } : {}),
     ...(dateRange(query.startDate, query.endDate) ? { orderDate: dateRange(query.startDate, query.endDate) } : {}),
-    ...(query.search ? { OR: [
-      { orderNumber: { contains: query.search } }, { notes: { contains: query.search } },
-      { customer: { is: { OR: ["name", "phone", "email", "gstin", "pan"].map((field) => ({ [field]: { contains: query.search } })) } } },
-      { items: { some: { OR: [{ itemName: { contains: query.search } }, { hsnCode: { contains: query.search } }, { item: { is: { OR: [{ name: { contains: query.search } }, { sku: { contains: query.search } }, { barcode: { contains: query.search } }] } } }] } } },
-      ...(Number.isFinite(Number(query.search)) ? [{ grandTotal: Number(query.search) }] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("orderNumber", token), insensitiveContains("notes", token),
+      { customer: { is: { OR: ["name", "phone", "email", "gstin", "pan"].map((field) => insensitiveContains(field, token)) } } },
+      { items: { some: { OR: [insensitiveContains("itemName", token), insensitiveContains("hsnCode", token), { item: { is: { OR: [insensitiveContains("name", token), insensitiveContains("sku", token), insensitiveContains("barcode", token)] } } }] } } },
+      ...(Number.isFinite(Number(token)) ? [{ grandTotal: Number(token) }] : []),
+    ] })) as Prisma.SalesOrderWhereInput[] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.salesOrder.findMany({ where, include: salesOrderInclude, orderBy: { orderDate: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),
@@ -98,12 +99,12 @@ purchaseOrderRouter.get("/", validate({ query: orderQuerySchema }), asyncHandler
     shopId: getAuth(req).shopId,
     ...(query.status ? { status: query.status } : {}),
     ...(dateRange(query.startDate, query.endDate) ? { orderDate: dateRange(query.startDate, query.endDate) } : {}),
-    ...(query.search ? { OR: [
-      { orderNumber: { contains: query.search } }, { notes: { contains: query.search } },
-      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan"].map((field) => ({ [field]: { contains: query.search } })) } } },
-      { items: { some: { OR: [{ itemName: { contains: query.search } }, { hsnCode: { contains: query.search } }, { item: { is: { OR: [{ name: { contains: query.search } }, { sku: { contains: query.search } }, { barcode: { contains: query.search } }] } } }] } } },
-      ...(Number.isFinite(Number(query.search)) ? [{ grandTotal: Number(query.search) }] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("orderNumber", token), insensitiveContains("notes", token),
+      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan"].map((field) => insensitiveContains(field, token)) } } },
+      { items: { some: { OR: [insensitiveContains("itemName", token), insensitiveContains("hsnCode", token), { item: { is: { OR: [insensitiveContains("name", token), insensitiveContains("sku", token), insensitiveContains("barcode", token)] } } }] } } },
+      ...(Number.isFinite(Number(token)) ? [{ grandTotal: Number(token) }] : []),
+    ] })) as Prisma.PurchaseOrderWhereInput[] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.purchaseOrder.findMany({ where, include: purchaseOrderInclude, orderBy: { orderDate: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),

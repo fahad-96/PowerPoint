@@ -11,6 +11,7 @@ import { AppError } from "../utils/errors";
 import { dateRange } from "../utils/dates";
 import { money } from "../utils/money";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
+import { insensitiveContains, searchTokens } from "../utils/search";
 import { dateQuery, idParams } from "../validations/common";
 import { paymentCreateSchema, paymentQuerySchema, paymentUpdateSchema } from "../validations/payment";
 
@@ -27,14 +28,14 @@ paymentRouter.get("/", validate({ query: paymentQuerySchema }), asyncHandler(asy
     ...(query.direction ? { direction: query.direction } : {}),
     ...(query.paymentMode ? { paymentMode: query.paymentMode } : {}),
     ...(dateRange(query.startDate, query.endDate) ? { paymentDate: dateRange(query.startDate, query.endDate) } : {}),
-    ...(query.search ? { OR: [
-      { paymentNumber: { contains: query.search } }, { reference: { contains: query.search } }, { notes: { contains: query.search } },
-      { customer: { is: { OR: ["name", "phone", "email", "gstin", "pan"].map((field) => ({ [field]: { contains: query.search } })) } } },
-      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan"].map((field) => ({ [field]: { contains: query.search } })) } } },
-      { sale: { is: { invoiceNumber: { contains: query.search } } } },
-      { purchase: { is: { OR: [{ billNumber: { contains: query.search } }, { supplierBillNumber: { contains: query.search } }] } } },
-      ...(Number.isFinite(Number(query.search)) ? [{ amount: Number(query.search) }] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("paymentNumber", token), insensitiveContains("reference", token), insensitiveContains("notes", token),
+      { customer: { is: { OR: ["name", "phone", "email", "gstin", "pan"].map((field) => insensitiveContains(field, token)) } } },
+      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan"].map((field) => insensitiveContains(field, token)) } } },
+      { sale: { is: { invoiceNumber: { contains: token, mode: "insensitive" } } } },
+      { purchase: { is: { OR: [insensitiveContains("billNumber", token), insensitiveContains("supplierBillNumber", token)] } } },
+      ...(Number.isFinite(Number(token)) ? [{ amount: Number(token) }] : []),
+    ] })) as Prisma.PaymentWhereInput[] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.payment.findMany({ where, include: paymentInclude, orderBy: { paymentDate: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),

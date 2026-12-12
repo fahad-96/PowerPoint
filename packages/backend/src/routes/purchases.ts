@@ -9,6 +9,7 @@ import { getAuth } from "../types";
 import { AppError } from "../utils/errors";
 import { dateRange } from "../utils/dates";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
+import { insensitiveContains, searchTokens } from "../utils/search";
 import { idParams } from "../validations/common";
 import { purchaseCreateSchema, purchaseQuerySchema, purchaseUpdateSchema } from "../validations/purchase";
 
@@ -25,12 +26,12 @@ purchaseRouter.get("/", validate({ query: purchaseQuerySchema }), asyncHandler(a
     ...(query.paymentType ? { paymentType: query.paymentType } : {}),
     ...(query.gstType ? { gstType: query.gstType } : {}),
     ...(dateRange(query.startDate, query.endDate) ? { billDate: dateRange(query.startDate, query.endDate) } : {}),
-    ...(query.search ? { OR: [
-      { billNumber: { contains: query.search } }, { supplierBillNumber: { contains: query.search } }, { notes: { contains: query.search } },
-      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan", "address", "city", "pincode"].map((field) => ({ [field]: { contains: query.search } })) } } },
-      { items: { some: { OR: [{ itemName: { contains: query.search } }, { hsnCode: { contains: query.search } }, { item: { is: { OR: [{ name: { contains: query.search } }, { sku: { contains: query.search } }, { barcode: { contains: query.search } }] } } }] } } },
-      ...(Number.isFinite(Number(query.search)) ? [{ grandTotal: Number(query.search) }, { subtotal: Number(query.search) }, { paidAmount: Number(query.search) }, { balanceAmount: Number(query.search) }] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("billNumber", token), insensitiveContains("supplierBillNumber", token), insensitiveContains("notes", token),
+      { supplier: { is: { OR: ["name", "contactPerson", "phone", "email", "gstin", "pan", "address", "city", "pincode"].map((field) => insensitiveContains(field, token)) } } },
+      { items: { some: { OR: [insensitiveContains("itemName", token), insensitiveContains("hsnCode", token), { item: { is: { OR: [insensitiveContains("name", token), insensitiveContains("sku", token), insensitiveContains("barcode", token)] } } }] } } },
+      ...(Number.isFinite(Number(token)) ? [{ grandTotal: Number(token) }, { subtotal: Number(token) }, { paidAmount: Number(token) }, { balanceAmount: Number(token) }] : []),
+    ] })) as Prisma.PurchaseWhereInput[] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.purchase.findMany({ where, include: purchaseInclude, orderBy: { billDate: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),

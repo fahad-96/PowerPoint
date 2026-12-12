@@ -223,3 +223,140 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - SMTP credentials are not configured, so real email delivery is not active yet. Set the six SMTP variables privately, set `FRONTEND_URL`, and restart/rebuild backend.
 - Review/apply Prisma schema changes to the intended database before production rollout. Do not deploy until the schema and SMTP settings are ready.
 - Exact next steps: configure SMTP privately → apply Prisma schema change to the intended database → rebuild/restart backend and frontend → request a recovery email and verify one-time expiry/session revocation.
+
+## Mobile experience and brand transition checkpoint — 2026-12-13
+
+### Completed
+
+- Replaced the root marketing page with a focused brand intro: the animated logo appears first, followed by the shop name and Sign in / Create account actions.
+- Reused that animated logo in the workspace restoration loader. Its entrance is 0.32 seconds with one short 0.48-second ring sweep, and it no longer shows an endless spinner; reduced-motion preferences are respected.
+- Added a persistent phone bottom bar for Home, Sales, Inventory, Customers, and More. More opens the existing role-filtered navigation for the remaining sections.
+- Added small-screen record cards alongside the desktop tables, reduced mobile dashboard spacing and text scale, and converted sale/purchase line rows into labeled touch-friendly cards.
+- Kept transaction completion actions visible above the bottom navigation while scrolling and preserved safe-area spacing for phones.
+
+### Modified files
+
+- `packages/web/src/app/page.tsx`
+- `packages/web/src/app/globals.css`
+- `packages/web/src/app/(dashboard)/dashboard/page.tsx`
+- `packages/web/src/components/app-shell.tsx`
+- `packages/web/src/components/shared.tsx`
+- `packages/web/src/components/transaction-form.tsx`
+- `packages/web/src/components/ui.tsx`
+- `PROJECT_PROGRESS.md`
+
+### Verification and pending
+
+- No automated tests or build were run, as requested by the project workflow.
+- Pending: inspect the updated portal, login/restoration transition, navigation, list cards, and sale/purchase flow on a real phone and narrow desktop viewport; adjust any page-specific overflow or sticky action overlap found there.
+- Exact next step: review the changed screens in the deployed preview after committing and deploying these changes; report visual issues with screenshots for targeted corrections.
+
+## Mobile header and navigation refinement — 2026-12-13
+
+### Completed
+
+- Removed the theme and account dropdowns from the phone header and replaced them with a direct Business profile settings button. Desktop header controls remain available at desktop breakpoints.
+- Kept Home, Sales, Inventory, and Customers in the bottom tray, with all other role-authorized sections available from the three-line More menu.
+- Styled the bottom tray as a floating rounded surface with safe-area spacing, app-theme translucency, and a small gap from the screen edge so it avoids phone browser controls.
+- Reduced mobile header height to 52px, matched its translucent gradient to the active app theme, and rounded the shell/header top corners. The existing page spacing avoids adding a large blank area around the island/status region.
+- Raised the sticky sale/purchase actions above the floating tray.
+
+### Modified files
+
+- `packages/web/src/components/app-shell.tsx`
+- `packages/web/src/app/globals.css`
+- `PROJECT_PROGRESS.md`
+
+### Verification and pending
+
+- No tests or build were run.
+- Pending: check the floating tray and top safe area in iOS Safari and Android Chrome, including browser toolbar expanded/collapsed states; tune the bottom inset if a device still overlaps it.
+
+## iPhone-style top navigation refinement — 2026-12-13
+
+### Completed
+
+- Added a compact back arrow at the top left on phones; the three-line More navigation remains in the bottom tray.
+- Added a scroll-aware top-bar material: at the top it stays lightly translucent, and while scrolling it increases blur/translucency and fades softly into the content edge. Motion respects reduced-motion settings.
+- Enabled viewport safe-area support and padded the top bar by the device safe-area inset so the glass background extends behind the Dynamic Island/status region while controls remain below it.
+- Kept the app's active theme colors and gold accent in the material rather than using a flat solid header.
+
+### Modified files
+
+- `packages/web/src/components/app-shell.tsx`
+- `packages/web/src/app/globals.css`
+- `packages/web/src/app/layout.tsx`
+- `PROJECT_PROGRESS.md`
+
+### Verification and pending
+
+- No tests or build were run.
+- Pending: verify top safe-area placement, back behavior, and scroll blur on an actual iPhone/Safari and Android phone browser. Apple’s scroll-edge guidance recommends using blur as a functional separation for floating bars, not as a decorative overlay; this implementation uses a single soft edge under the sticky top bar.
+
+## Customer billing, search, loading and barcode scan checkpoint — 2026-12-13
+
+### Completed
+
+- Added a Create invoice action from customer rows and customer details. It opens a new sale with that customer preselected; the action is hidden for roles that cannot create sales.
+- Added a customer search picker to new sales, including saved customers, walk-in, and custom customer. The product lookup remains searchable by item fields, and its inventory request is deferred until the picker is opened.
+- Made API searches case-insensitive and token-based across parties, items, users, sales, purchases, payments, expenses, and orders. Each query word can match a different field, so middle/last name fragments and reordered words work. Stock report filters use the same matching behavior.
+- Reduced customer detail's initial request load by fetching sales, payment, and statement data only when the respective tab is opened; failed statement lookup falls back to sales and payment data.
+- Kept the session restoration check from blocking the UI on background revalidation, and reused cached search results for sale item/customer pickers.
+- Restricted the camera decoder to common retail barcode formats (EAN, UPC, Code 128/39/93, ITF, Codabar) and QR/Data Matrix codes; it does not use text/OCR recognition. Camera preview is responsive on mobile and desktop, has a centered scan frame, requests a rear camera and 720p/1280p ideal capture, and applies continuous autofocus and 1.5x hardware zoom when supported. CSS framing provides a modest zoom fallback.
+
+### Modified files for this checkpoint
+
+- `packages/backend/src/utils/search.ts` (new)
+- `packages/backend/src/routes/expenses.ts`
+- `packages/backend/src/routes/items.ts`
+- `packages/backend/src/routes/orders.ts`
+- `packages/backend/src/routes/parties.ts`
+- `packages/backend/src/routes/payments.ts`
+- `packages/backend/src/routes/purchases.ts`
+- `packages/backend/src/routes/sales.ts`
+- `packages/backend/src/routes/users.ts`
+- `packages/web/src/app/(dashboard)/customers/page.tsx`
+- `packages/web/src/app/(dashboard)/customers/[id]/page.tsx`
+- `packages/web/src/app/(dashboard)/items/page.tsx`
+- `packages/web/src/components/item-form.tsx`
+- `packages/web/src/components/transaction-form.tsx`
+- `packages/web/src/lib/barcode-scanner.ts`
+- `packages/web/src/lib/services.ts`
+- `packages/web/src/lib/utils.ts`
+- `packages/web/src/app/globals.css`
+- `packages/web/src/components/app-shell.tsx`
+- `PROJECT_PROGRESS.md`
+
+### Verification, pending work and known limits
+
+- `git diff --check` completed without whitespace errors. Git printed expected LF-to-CRLF notices for files in this Windows checkout.
+- Automated tests and builds were not run under the current project workflow.
+- Camera zoom and focus controls are device-dependent: unsupported hardware controls are skipped, and cameras may still need adequate light and a close, steady barcode. A USB scanner or manual code entry remains available.
+- Pending: run the app locally, verify all changed search pages and customer-prefilled sales, and exercise barcode scans on a laptop webcam and phone camera. Check Railway/Vercel deployment logs after the changes are pushed and deployed.
+- Exact next steps: review changes → run the app and validate on actual devices → commit and push → let Railway/Vercel redeploy → check real-device behavior and logs.
+
+## App responsiveness and refresh refinement — 2026-12-13
+
+### Completed
+
+- Changed shared React Query defaults to refresh cached data on page mount, refetch after browser focus or network reconnection, keep cached results for five minutes, and retry a failed request once after a short delay.
+- On in-app route changes, invalidates and refreshes active data queries while keeping already-rendered cached content on screen. Session validation is excluded from route-triggered refreshes. Customer profile subtabs now fetch when opened and refetch on each activation.
+- Avoided showing redundant “searching” labels when cached search results are already visible.
+- Added upward swipe-to-dismiss for notifications, with a short upward exit animation and safe-area positioning for phones.
+
+### Modified files for this checkpoint
+
+- `packages/web/src/components/providers.tsx`
+- `packages/web/src/components/app-shell.tsx`
+- `packages/web/src/components/shared.tsx`
+- `packages/web/src/components/dashboard-search.tsx`
+- `packages/web/src/components/transaction-form.tsx`
+- `packages/web/src/app/(dashboard)/customers/[id]/page.tsx`
+- `packages/web/src/app/globals.css`
+- `PROJECT_PROGRESS.md`
+
+### Verification, pending work and known limits
+
+- `git diff --check` passed after this checkpoint. No automated tests or build have been run.
+- This improves perceived response speed and freshness while using cached data; it cannot make a slow Railway response, cold start, database query, or weak phone network physically faster. If those are still slow after deploy, compare API response times and Railway service logs.
+- Exact next steps: review diff → verify data remains visible while route/subtab refresh runs → check toast swipe and safe-area placement on iPhone/Android → deploy and compare API timings.

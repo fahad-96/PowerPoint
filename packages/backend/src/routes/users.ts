@@ -8,6 +8,7 @@ import { getAuth } from "../types";
 import { activeSessionFilter } from "../services/sessions";
 import { AppError } from "../utils/errors";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
+import { tokenSearchClauses } from "../utils/search";
 import { idParams, paginationQuery } from "../validations/common";
 import { resetPasswordSchema, userCreateSchema, userUpdateSchema } from "../validations/user";
 
@@ -17,7 +18,7 @@ const safeUserSelect = { id: true, shopId: true, name: true, email: true, phone:
 
 userRouter.get("/", validate({ query: paginationQuery }), asyncHandler(async (req, res) => {
   const query = req.query as unknown as import("zod").infer<typeof paginationQuery>;
-  const where: Prisma.UserWhereInput = { shopId: getAuth(req).shopId, ...(query.search ? { OR: [{ name: { contains: query.search } }, { email: { contains: query.search } }, { phone: { contains: query.search } }] } : {}) };
+  const where: Prisma.UserWhereInput = { shopId: getAuth(req).shopId, ...(query.search ? { AND: tokenSearchClauses(["name", "email", "phone"], query.search) as Prisma.UserWhereInput[] } : {}) };
   const [items, total] = await Promise.all([
     prisma.user.findMany({ where, select: safeUserSelect, orderBy: { createdAt: query.sortOrder }, skip: (query.page - 1) * query.limit, take: query.limit }),
     prisma.user.count({ where }),

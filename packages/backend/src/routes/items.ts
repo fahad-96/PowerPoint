@@ -8,6 +8,7 @@ import { getAuth } from "../types";
 import { AppError } from "../utils/errors";
 import { isValidHsn, suggestHsnRate } from "../utils/hsn";
 import { decimal, number, quantity } from "../utils/money";
+import { insensitiveContains, searchTokens } from "../utils/search";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
 import { bulkStockSchema, itemCreateSchema, itemQuerySchema, itemUpdateSchema } from "../validations/item";
 import { idParams } from "../validations/common";
@@ -23,18 +24,11 @@ itemRouter.get("/", validate({ query: itemQuerySchema }), asyncHandler(async (re
     ...(query.category ? { category: query.category } : {}),
     ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
     ...(query.outOfStock ? { stock: 0 } : {}),
-    ...(query.search ? { OR: [
-      { name: { contains: query.search } },
-      { description: { contains: query.search } },
-      { sku: { contains: query.search } },
-      { barcode: { contains: query.search } },
-      { brand: { contains: query.search } },
-      { hsnCode: { contains: query.search } },
-      { category: { contains: query.search } },
-      ...(Number.isFinite(Number(query.search)) ? [
-        { stock: Number(query.search) }, { sellingPrice: Number(query.search) }, { purchasePrice: Number(query.search) }, { mrp: Number(query.search) },
-      ] : []),
-    ] } : {}),
+    ...(query.search ? { AND: searchTokens(query.search).map((token) => ({ OR: [
+      insensitiveContains("name", token), insensitiveContains("description", token), insensitiveContains("sku", token),
+      insensitiveContains("barcode", token), insensitiveContains("brand", token), insensitiveContains("hsnCode", token), insensitiveContains("category", token),
+      ...(Number.isFinite(Number(token)) ? [{ stock: Number(token) }, { sellingPrice: Number(token) }, { purchasePrice: Number(token) }, { mrp: Number(token) }] : []),
+    ] })) as Prisma.ItemWhereInput[] } : {}),
   };
   if (query.lowStock) {
     const all = await prisma.item.findMany({ where, orderBy: { name: "asc" } });

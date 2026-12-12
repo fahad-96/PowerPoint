@@ -50,7 +50,7 @@ export default function DashboardPage() {
       <span className="sr-only">{shop?.name || 'Your shop'}</span>
     </motion.section><DashboardSearch />
     {query.error ? <Card><QueryError error={query.error} onRetry={() => query.refetch()} /></Card> : <>
-      <motion.div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: .07 } } }}>{[
+      <motion.div className="dashboard-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-3" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: .07 } } }}>{[
         { title: "Today's sales", value: formatCurrency(data.todaySales), icon: <IndianRupee className="h-5 w-5" />, accent: 'gold' as const, trendLabel: `${formatNumber(data.salesCount)} invoices recorded` },
         { title: 'Monthly revenue', value: formatCurrency(data.monthlyRevenue), icon: <TrendingUp className="h-5 w-5" />, accent: 'blue' as const, trendLabel: 'Across completed sales' },
         { title: "Today's purchases", value: formatCurrency(data.todayPurchases), icon: <ShoppingBag className="h-5 w-5" />, accent: 'gold' as const, trendLabel: 'Completed supplier bills' },
