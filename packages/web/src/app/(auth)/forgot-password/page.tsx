@@ -13,7 +13,7 @@ function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const mutation = useMutation({ mutationFn: authService.requestPasswordReset });
   return <>
-    {mutation.data && <Alert variant="success" title="Check your inbox">{mutation.data.message}</Alert>}
+    {mutation.data && <Alert variant="success" title="Request processed">{mutation.data.message} Check your inbox and spam folder; delivery can take a few minutes. If no message arrives, contact your administrator.</Alert>}
     {mutation.error && <Alert variant="danger">{getErrorMessage(mutation.error, 'Could not start password recovery.')}</Alert>}
     {!mutation.data && <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate(email); }}>
       <p className="text-sm leading-6 text-[#aaa28f]">Enter the email address on your account. If recovery email is configured, we’ll send a one-time link that expires in 15 minutes.</p>

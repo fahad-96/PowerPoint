@@ -34,6 +34,38 @@ async function salesFinancials(shopId: string, startDate?: Date, endDate?: Date)
   return { sales, totals };
 }
 
+async function dashboardSalesFinancials(shopId: string, startDate?: Date, endDate?: Date) {
+  const sales = await prisma.sale.findMany({
+    where: { shopId, status: "COMPLETED", ...(dateRange(startDate, endDate) ? { invoiceDate: dateRange(startDate, endDate) } : {}) },
+    select: {
+      invoiceDate: true, subtotal: true, discount: true, taxableAmount: true, cgstAmount: true, sgstAmount: true,
+      igstAmount: true, totalGst: true, grandTotal: true, paidAmount: true, balanceAmount: true,
+      items: { select: { quantity: true, purchasePrice: true } },
+    },
+    orderBy: { invoiceDate: "asc" },
+  });
+  const totals = {
+    count: sales.length,
+    subtotal: new Decimal(0), discount: new Decimal(0), taxableAmount: new Decimal(0),
+    cgstAmount: new Decimal(0), sgstAmount: new Decimal(0), igstAmount: new Decimal(0), totalGst: new Decimal(0),
+    grandTotal: new Decimal(0), paidAmount: new Decimal(0), balanceAmount: new Decimal(0), cogs: new Decimal(0),
+  };
+  for (const sale of sales) {
+    totals.subtotal = totals.subtotal.plus(sale.subtotal);
+    totals.discount = totals.discount.plus(sale.discount);
+    totals.taxableAmount = totals.taxableAmount.plus(sale.taxableAmount);
+    totals.cgstAmount = totals.cgstAmount.plus(sale.cgstAmount);
+    totals.sgstAmount = totals.sgstAmount.plus(sale.sgstAmount);
+    totals.igstAmount = totals.igstAmount.plus(sale.igstAmount);
+    totals.totalGst = totals.totalGst.plus(sale.totalGst);
+    totals.grandTotal = totals.grandTotal.plus(sale.grandTotal);
+    totals.paidAmount = totals.paidAmount.plus(sale.paidAmount);
+    totals.balanceAmount = totals.balanceAmount.plus(sale.balanceAmount);
+    for (const line of sale.items) totals.cogs = totals.cogs.plus(decimal(line.quantity).times(line.purchasePrice));
+  }
+  return { sales, totals };
+}
+
 function roundedTotals<T extends Record<string, Decimal | number>>(totals: T): Record<string, Decimal | number> {
   return Object.fromEntries(Object.entries(totals).map(([key, value]) => [key, value instanceof Decimal ? money(value) : value]));
 }
@@ -60,8 +92,8 @@ function dailyRevenueSeries(sales: Awaited<ReturnType<typeof salesFinancials>>["
 }
 
 export async function dashboardReport(shopId: string, startDate?: Date, endDate?: Date) {
-  const [{ totals, sales }, purchases, expenses, items, customers, suppliers, recentSales, recentPurchases, today, todayPurchases, month] = await Promise.all([
-    salesFinancials(shopId, startDate, endDate),
+  const [{ totals, sales }, purchases, expenses, items, customers, suppliers, recentSales, recentPurchases, todayPurchases, today, month] = await Promise.all([
+    dashboardSalesFinancials(shopId, startDate, endDate),
     prisma.purchase.findMany({ where: { shopId, status: "COMPLETED", ...(dateRange(startDate, endDate) ? { billDate: dateRange(startDate, endDate) } : {}) }, select: { grandTotal: true, balanceAmount: true, totalGst: true } }),
     prisma.expense.findMany({ where: { shopId, ...(dateRange(startDate, endDate) ? { expenseDate: dateRange(startDate, endDate) } : {}) }, select: { amount: true } }),
     prisma.item.findMany({ where: { shopId, isActive: true } }),
@@ -69,9 +101,9 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
     prisma.supplier.aggregate({ where: { shopId }, _count: true, _sum: { balance: true } }),
     prisma.sale.findMany({ where: { shopId }, include: { customer: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
     prisma.purchase.findMany({ where: { shopId }, include: { supplier: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
-    salesFinancials(shopId, startOfDay(), new Date()),
     prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
-    salesFinancials(shopId, startOfMonth(), new Date()),
+    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
+    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfMonth(), lte: new Date() } }, _sum: { grandTotal: true } }),
   ]);
   const purchaseTotal = purchases.reduce((sum, purchase) => sum.plus(purchase.grandTotal), new Decimal(0));
   const expenseTotal = expenses.reduce((sum, expense) => sum.plus(expense.amount), new Decimal(0));
@@ -84,9 +116,9 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
     purchases: { count: purchases.length, total: money(purchaseTotal), outstanding: money(purchases.reduce((sum, purchase) => sum.plus(purchase.balanceAmount), new Decimal(0))) },
     expenses: { count: expenses.length, total: money(expenseTotal) },
     profit: { gross: money(grossProfit), net: money(grossProfit.minus(expenseTotal)) },
-    todaySales: money(today.totals.grandTotal),
+    todaySales: money(today._sum.grandTotal ?? 0),
     todayPurchases: money(todayPurchases._sum.grandTotal ?? 0),
-    monthSales: money(month.totals.grandTotal),
+    monthSales: money(month._sum.grandTotal ?? 0),
     customers: customers._count,
     suppliers: suppliers._count,
     customerOutstanding: customers._sum.balance ?? 0,
@@ -168,38 +200,29 @@ export async function stockReport(shopId: string, startDate?: Date, endDate?: Da
       select: { billDate: true, items: { select: { itemId: true, quantity: true } } },
     }),
   ]);
-  const movements = [
-    ...purchases.flatMap((document) => document.items.filter((line) => line.itemId).map((line) => ({
-      itemId: line.itemId!, date: document.billDate, direction: "IN" as const, quantity: decimal(line.quantity),
-    }))),
-    ...sales.flatMap((document) => document.items.filter((line) => line.itemId).map((line) => ({
-      itemId: line.itemId!, date: document.invoiceDate, direction: "OUT" as const, quantity: decimal(line.quantity),
-    }))),
-  ];
   const periodEnd = endDate ?? new Date();
-  const valued = items.map((item) => {
-    let stockIn = new Decimal(0);
-    let stockOut = new Decimal(0);
-    let movementAfterPeriod = new Decimal(0);
-    for (const movement of movements) {
-      if (movement.itemId !== item.id) continue;
-      const signed = movement.direction === "IN" ? movement.quantity : movement.quantity.negated();
-      if (movement.date > periodEnd) {
-        movementAfterPeriod = movementAfterPeriod.plus(signed);
-        continue;
-      }
-      if (!startDate || movement.date >= startDate) {
-        if (movement.direction === "IN") stockIn = stockIn.plus(movement.quantity);
-        else stockOut = stockOut.plus(movement.quantity);
-      }
+  const movementTotals = new Map<string, { stockIn: Decimal; stockOut: Decimal; afterPeriod: Decimal }>();
+  const addMovement = (itemId: string | null, date: Date, quantity: Decimal, direction: "IN" | "OUT") => {
+    if (!itemId) return;
+    const totals = movementTotals.get(itemId) ?? { stockIn: new Decimal(0), stockOut: new Decimal(0), afterPeriod: new Decimal(0) };
+    if (date > periodEnd) totals.afterPeriod = direction === "IN" ? totals.afterPeriod.plus(quantity) : totals.afterPeriod.minus(quantity);
+    else if (!startDate || date >= startDate) {
+      if (direction === "IN") totals.stockIn = totals.stockIn.plus(quantity);
+      else totals.stockOut = totals.stockOut.plus(quantity);
     }
-    const closingStock = decimal(item.stock).minus(movementAfterPeriod);
-    const openingStock = closingStock.minus(stockIn).plus(stockOut);
+    movementTotals.set(itemId, totals);
+  };
+  for (const document of purchases) for (const line of document.items) addMovement(line.itemId, document.billDate, decimal(line.quantity), "IN");
+  for (const document of sales) for (const line of document.items) addMovement(line.itemId, document.invoiceDate, decimal(line.quantity), "OUT");
+  const valued = items.map((item) => {
+    const movement = movementTotals.get(item.id) ?? { stockIn: new Decimal(0), stockOut: new Decimal(0), afterPeriod: new Decimal(0) };
+    const closingStock = decimal(item.stock).minus(movement.afterPeriod);
+    const openingStock = closingStock.minus(movement.stockIn).plus(movement.stockOut);
     return {
       ...item,
       openingStock: money(openingStock),
-      stockIn: money(stockIn),
-      stockOut: money(stockOut),
+      stockIn: money(movement.stockIn),
+      stockOut: money(movement.stockOut),
       closingStock: money(closingStock),
       stockValue: money(closingStock.times(item.purchasePrice)),
       retailValue: money(closingStock.times(item.sellingPrice)),

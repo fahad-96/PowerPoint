@@ -5,6 +5,30 @@
 **Old reference:** `C:\Projects\electric-shop-ready` is read-only  
 **Overall status:** The 14-phase expansion is in progress and is **not complete**.
 
+## 2026-12-13 password recovery email delivery checkpoint
+
+- Root cause identified for hosted recovery mail: backend sent only via SMTP; Railway documentation says SMTP is unavailable on Hobby/Trial/Free plans. This explains why local SMTP can work while hosted requests time out. Railway recommends HTTPS transactional email APIs.
+- Added Resend HTTPS API support using private backend-only `RESEND_API_KEY` and `EMAIL_FROM` settings. SMTP remains supported for local development, with a reused transporter and connection/greeting/socket timeouts to avoid long hangs.
+- Provider errors clear the one-time reset token and are logged with provider error code only; recipient and credentials are not logged. Provider acceptance metadata is logged, but acceptance does not prove inbox delivery.
+- Updated forgot-password copy to avoid promising delivery and to remind users to check spam. Added deployment guidance and environment template entries.
+- Modified files: `packages/backend/src/config.ts`, `packages/backend/src/services/password-reset-email.ts`, `packages/backend/src/routes/auth.ts`, `packages/web/src/app/(auth)/forgot-password/page.tsx`, `.env.example`, `packages/backend/.env.example`, `DEPLOYMENT_GUIDE.md`, and `PROJECT_PROGRESS.md`.
+- Verification: not run; no build/tests and no email was sent. `git diff --check` still pending.
+- Required next steps: create/configure a transactional email provider and verify an authorized sender domain; add `RESEND_API_KEY` and `EMAIL_FROM` as private Railway backend variables; redeploy backend; request one reset and inspect provider delivery events plus Railway backend logs. If provider marks it delivered but it is absent, check spam/junk and mailbox filters.
+
+## 2026-12-13 mobile header and slow records/reports checkpoint
+
+- Removed the duplicate top hamburger on phones; the bottom-tray More action is the single mobile menu entry. The theme toggle remains aligned to the far-right header column on Dashboard.
+- Raised the fixed bottom tray above the full-screen right-side drawer and reserved drawer content space so the drawer does not hide the tray.
+- Invoice, purchase bill, and payment receipt navigation now seeds React Query with the already-loaded register row, so document pages can display cached details immediately while refreshing in the background.
+- Removed the extra payment-history HTTP request from invoice/bill details because those records already include their linked payments; closing the payment form refreshes the document once.
+- Added hover/focus/touch prefetch for report tabs so report data starts loading before the tab content is requested.
+- Reduced dashboard report payload by selecting only sales fields used by the dashboard and summing current, today, and month values without loading customer and full inventory-item records for those totals.
+- Changed stock report movement accounting from scanning every movement once per inventory item to a single pass grouped by item, reducing application-side work from item-count × movement-count to movement-count + item-count.
+- Modified files for this checkpoint: `packages/web/src/components/app-shell.tsx`, `packages/web/src/app/globals.css`, `packages/web/src/components/transaction-detail.tsx`, `packages/web/src/components/ui.tsx`, `packages/web/src/app/(dashboard)/sales/page.tsx`, `packages/web/src/app/(dashboard)/purchases/page.tsx`, `packages/web/src/app/(dashboard)/payments/page.tsx`, `packages/web/src/app/(dashboard)/reports/page.tsx`, `packages/backend/src/services/reports.ts`, and `PROJECT_PROGRESS.md`.
+- Verification: `git diff --check` passed with only expected Windows LF-to-CRLF notices. No build/tests were run.
+- Limit: cached navigation and reduced server computation improve perceived/load time but cannot remove Railway cold starts, Atlas latency, poor connections, or email-provider delivery time. Confirm route timings and report values in the deployed environment before marking performance work fully verified.
+- Exact next steps: review diff → check whitespace → build/test only if requested → commit and push when requested → measure invoice/receipt/report timing on the phone after deployment.
+
 ## 2026-12-13 deployment issue checkpoint
 
 - Diagnosed mobile Safari login returning to the login page while desktop login worked: browser auth uses an HttpOnly cookie across the Vercel and Railway hostnames. Cross-site cookie restrictions can prevent the phone from retaining/sending that cookie.

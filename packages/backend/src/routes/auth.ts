@@ -27,7 +27,8 @@ authRouter.post("/forgot-password", passwordRecoveryRateLimit, validate({ body: 
       const token = randomBytes(32).toString("base64url");
       await prisma.user.update({ where: { id: user.id }, data: { passwordResetTokenHash: hashSessionSecret(token), passwordResetExpiresAt: new Date(now.getTime() + 15 * 60_000), passwordResetRequestedAt: now } });
       try {
-        await sendPasswordResetEmail(user.email, token);
+        const delivery = await sendPasswordResetEmail(user.email, token);
+        console.info("Password recovery message accepted by provider", { provider: delivery.provider, messageId: delivery.messageId });
       } catch (error) {
         await prisma.user.updateMany({ where: { id: user.id, passwordResetTokenHash: hashSessionSecret(token) }, data: { passwordResetTokenHash: null, passwordResetExpiresAt: null, passwordResetRequestedAt: null } });
         const cause = error as { code?: string; name?: string };
