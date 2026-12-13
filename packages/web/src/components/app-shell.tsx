@@ -53,10 +53,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { document.body.style.overflow = ''; };
   }, [sidebarOpen]);
   useEffect(() => {
-    const updateScrollState = () => setHeaderScrolled(window.scrollY > 8);
+    let frame = 0;
+    const updateScrollState = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const scrollTop = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
+        setHeaderScrolled(scrollTop > 8);
+      });
+    };
     updateScrollState();
     window.addEventListener('scroll', updateScrollState, { passive: true });
-    return () => window.removeEventListener('scroll', updateScrollState);
+    document.addEventListener('scroll', updateScrollState, { passive: true, capture: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', updateScrollState);
+      document.removeEventListener('scroll', updateScrollState, true);
+    };
   }, []);
   useEffect(() => {
     let frame = 0;

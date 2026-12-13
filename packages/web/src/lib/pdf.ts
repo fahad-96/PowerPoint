@@ -393,9 +393,8 @@ export async function sharePdfViaWhatsApp(doc: jsPDF, filename: string, phone: s
     }
   }
   doc.save(safeFilename);
-  const fallbackMessage = `${message}\nThe PDF was downloaded. Please attach it to this WhatsApp chat before sending.`;
-  if (target) target.location.href = whatsappContactUrl(phone, fallbackMessage);
-  else window.location.assign(whatsappContactUrl(phone, fallbackMessage));
+  if (target) target.location.href = whatsappContactUrl(phone, message);
+  else window.location.assign(whatsappContactUrl(phone, message));
   return 'downloaded';
 }
 
