@@ -38,7 +38,7 @@ const mobileNav = [nav[0], nav[1], nav[6], nav[7]];
 const labels: Record<string, string> = { dashboard: 'Dashboard', sales: 'POS / Sales', 'sales-orders': 'Sales orders', purchases: 'Purchases', 'purchase-orders': 'Purchase orders', suppliers: 'Suppliers', items: 'Inventory', customers: 'Customers', payments: 'Payments', cashbook: 'Cash book', daybook: 'Day book', sessions: 'Active devices', 'stock-valuation': 'Stock valuation', 'stock-movements': 'Stock movements', 'trade-analytics': 'Trade analytics', expenses: 'Expenses', reports: 'Reports', settings: 'Settings', new: 'Create new', edit: 'Edit' };
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname(), router = useRouter();
-  const { token, user, shop, logout, sidebarOpen, setSidebarOpen, theme, setTheme, updateUser, updateShop } = useStore();
+  const { token, user, shop, logout, sidebarOpen, setSidebarOpen, theme, designTheme, setTheme, updateUser, updateShop } = useStore();
   const [hydrated, setHydrated] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -58,6 +58,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener('scroll', updateScrollState, { passive: true });
     return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
+  useEffect(() => {
+    let frame = 0;
+    const syncBrowserTheme = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const root = document.documentElement;
+        const background = getComputedStyle(root).getPropertyValue('--bg-secondary').trim();
+        const color = background || (root.classList.contains('dark') ? '#0b0a08' : '#faf6ea');
+        document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+          meta.setAttribute('content', color);
+          meta.removeAttribute('media');
+        });
+        document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', root.classList.contains('dark') ? 'black-translucent' : 'default');
+      });
+    };
+    syncBrowserTheme();
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (theme === 'system') systemTheme.addEventListener('change', syncBrowserTheme);
+    return () => { cancelAnimationFrame(frame); systemTheme.removeEventListener('change', syncBrowserTheme); };
+  }, [theme, designTheme]);
   const sessionQuery = useQuery({ queryKey: ['session'], queryFn: authService.me, enabled: hydrated, staleTime: 30000, retry: false });
   useEffect(() => {
     if (!sessionQuery.data || sessionQuery.isFetching) return;
