@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           meta.setAttribute('content', color);
           meta.removeAttribute('media');
         });
-        document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', root.classList.contains('dark') ? 'black-translucent' : 'default');
+        document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', 'black-translucent');
       });
     };
     syncBrowserTheme();
