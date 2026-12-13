@@ -371,6 +371,33 @@ export async function printPaymentReceiptPdf(payment: Payment, shop?: Shop | nul
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export async function sharePaymentReceiptViaWhatsApp(payment: Payment, shop?: Shop | null, recipient?: { name?: string; phone?: string }) {
+  const target = window.open('about:blank', '_blank');
+  const receiptNumber = payment.paymentNumber || `PAY-${payment.id.slice(-8).toUpperCase()}`;
+  const partyName = recipient?.name || payment.customer?.name || payment.supplier?.name || 'there';
+  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(payment.amount);
+  const message = `Hello ${partyName}, here is the ${payment.type === 'RECEIVED' ? 'receipt' : 'payment voucher'} ${receiptNumber} for ${amount} dated ${formatDate(payment.paymentDate)}. Thank you — ${shop?.name || 'Power Point Electricals'}.`;
+  try {
+    const doc = await createPaymentReceiptPdf(payment, shop);
+    const filename = `${receiptNumber.replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
+    const file = new File([doc.output('blob')], filename, { type: 'application/pdf' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      target?.close();
+      await navigator.share({ files: [file], title: receiptNumber, text: message });
+      return 'shared';
+    }
+    doc.save(filename);
+    const phone = recipient?.phone || payment.customer?.phone || payment.supplier?.phone || '';
+    const fallbackMessage = `${message}\nThe receipt PDF was downloaded. Please attach it to this WhatsApp message before sending.`;
+    if (target) target.location.href = whatsappContactUrl(phone, fallbackMessage);
+    else window.open(whatsappContactUrl(phone, fallbackMessage), '_blank', 'noopener,noreferrer');
+    return 'downloaded';
+  } catch (error) {
+    target?.close();
+    throw error;
+  }
+}
+
 export interface TablePdfOptions {
   title: string;
   subtitle?: string;

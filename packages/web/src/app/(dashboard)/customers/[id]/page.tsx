@@ -6,14 +6,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Download, Edit3, FileText, Mail, MapPin, MessageCircle, Phone, Plus, ReceiptText, SlidersHorizontal, UserRound, WalletCards } from 'lucide-react';
+import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Download, Edit3, Eye, FileText, Mail, MapPin, MessageCircle, MoreHorizontal, Phone, Plus, ReceiptText, SlidersHorizontal, UserRound, WalletCards } from 'lucide-react';
 import { PageHeader, QueryError, StatusBadge } from '@/components/shared';
 import { PartyFormModal } from '@/components/party-forms';
 import { PaymentFormModal } from '@/components/payment-form';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Modal, Pagination, Select, Table, Tabs, Textarea, type TableColumn } from '@/components/ui';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DropdownMenu, EmptyState, Input, Modal, Pagination, Select, Table, Tabs, Textarea, type TableColumn } from '@/components/ui';
 import { customerLedgerService, customerService, paymentService, saleService } from '@/lib/services';
 import { asNumber, downloadBlob, formatCurrency, formatDate, getId, hasRole, toDateInput } from '@/lib/utils';
-import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, whatsappContactUrl, type TablePdfOptions } from '@/lib/pdf';
+import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, sharePaymentReceiptViaWhatsApp, whatsappContactUrl, type TablePdfOptions } from '@/lib/pdf';
 import { useStore } from '@/lib/store';
 import { getErrorMessage } from '@/lib/errors';
 import type { Payment, Sale } from '@/lib/types';
@@ -49,10 +49,11 @@ export default function CustomerDetailPage() {
     { key: 'balance', header: 'Balance', headerClassName: 'text-right', className: 'text-right font-mono text-amber-500', cell: (sale) => formatCurrency(sale.balanceAmount) },
   ];
   const paymentColumns: TableColumn<Payment>[] = [
-    { key: 'date', header: 'Date', cell: (payment) => <div><p>{formatDate(payment.paymentDate)}</p><p className="mt-1 font-mono text-[9px] text-[var(--muted)]">{payment.paymentNumber || getId(payment).slice(-8)}</p></div> },
+    { key: 'date', header: 'Date / receipt', cell: (payment) => <div><p>{formatDate(payment.paymentDate)}</p><button type="button" onClick={() => router.push(`/payments/${getId(payment)}`)} className="mt-1 font-mono text-[9px] text-gold hover:underline">{payment.paymentNumber || getId(payment).slice(-8)}</button></div> },
     { key: 'mode', header: 'Mode', cell: (payment) => <StatusBadge status={payment.paymentMode} /> },
     { key: 'reference', header: 'Reference', cell: (payment) => <span className="font-mono text-[10px]">{payment.reference || payment.sale?.invoiceNumber || 'General receipt'}</span> },
     { key: 'amount', header: 'Received', headerClassName: 'text-right', className: 'text-right font-mono font-bold text-emerald-500', cell: (payment) => formatCurrency(payment.amount) },
+    { key: 'actions', header: '', cell: (payment) => <DropdownMenu trigger={<span className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-gold/10"><MoreHorizontal className="h-4 w-4" /></span>} items={[{ label: 'Open receipt', icon: <Eye className="h-4 w-4" />, onClick: () => router.push(`/payments/${getId(payment)}`) }, { label: 'Share receipt on WhatsApp', icon: <MessageCircle className="h-4 w-4" />, onClick: () => void sharePaymentReceiptViaWhatsApp(payment, shop, { name: customer?.name, phone: customer?.phone }) }]} /> },
   ];
   const ledgerColumns: TableColumn<LedgerRow & { running: number }>[] = [
     { key: 'date', header: 'Date', cell: (row) => <span className="whitespace-nowrap">{formatDate(row.date)}</span> },

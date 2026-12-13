@@ -3,7 +3,7 @@
 import React, { ButtonHTMLAttributes, forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Search, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
@@ -76,6 +76,23 @@ export function Badge({ children, variant = 'default', className, dot = false }:
 }
 
 export interface TableColumn<T> { key: string; header: ReactNode; cell: (row: T, index: number) => ReactNode; className?: string; headerClassName?: string }
+export function FilterPopover({ children, label = 'Filters', activeCount = 0 }: { children: ReactNode; label?: string; activeCount?: number }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', closeOutside); document.addEventListener('keydown', closeEscape);
+    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeEscape); };
+  }, [open]);
+  return <div ref={ref} className="relative z-20 shrink-0">
+    <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((value) => !value)} className="mobile-filter-trigger inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-[var(--text-secondary)] transition hover:border-gold/50 hover:text-gold">
+      <SlidersHorizontal className="h-4 w-4" /><span className="hidden text-xs font-semibold sm:inline">{label}</span>{activeCount > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-[#211804]">{activeCount}</span>}
+    </button>
+    {open && <div className="mobile-filter-popover absolute right-0 top-full z-50 mt-2 grid w-[min(19rem,calc(100vw-2rem))] gap-3 rounded-2xl border border-line bg-card p-4 shadow-xl">{children}<Button size="sm" variant="secondary" onClick={() => setOpen(false)}>Done</Button></div>}
+  </div>;
+}
 export function Table<T>({ columns, data, keyExtractor, loading = false, empty, minWidth = 760, onRowClick, skeletonRows = 6, selectedKeys, onSelectionChange, mobilePriority }: { columns: TableColumn<T>[]; data: T[]; keyExtractor: (row: T) => string; loading?: boolean; empty?: ReactNode; minWidth?: number; onRowClick?: (row: T) => void; skeletonRows?: number; selectedKeys?: string[]; onSelectionChange?: (keys: string[]) => void; mobilePriority?: string[] }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const canSelect = !!selectedKeys && !!onSelectionChange;
@@ -91,7 +108,7 @@ export function Table<T>({ columns, data, keyExtractor, loading = false, empty, 
   }) : detailColumns;
   const toggleAll = () => onSelectionChange?.(allSelected ? selectedKeys!.filter((key) => !pageKeys.includes(key)) : [...new Set([...selectedKeys!, ...pageKeys])]);
   return <div className="w-full">
-    {canSelect && <div className="flex justify-end border-b border-line px-3 py-1.5"><Button size="sm" variant="ghost" onClick={() => { if (selectionMode) onSelectionChange?.([]); setSelectionMode((value) => !value); }}>{selectionMode ? 'Done selecting' : 'Select rows'}</Button></div>}
+    {canSelect && <div className="flex items-center justify-between border-b border-line px-3 py-1.5"><span className="text-[10px] text-[var(--muted)]">{selectionMode ? `${selectedOnPage.length} selected on this page` : ''}</span><div className="flex items-center gap-1.5">{selectionMode && <Button size="sm" variant="ghost" className="md:hidden" onClick={toggleAll}>{allSelected ? 'Clear page' : 'Select all'}</Button>}<Button size="sm" variant="ghost" onClick={() => { if (selectionMode) onSelectionChange?.([]); setSelectionMode((value) => !value); }}>{selectionMode ? 'Done' : 'Select'}</Button></div></div>}
     <div className="mobile-record-list md:hidden">
       {loading ? <div className="space-y-3">{Array.from({ length: Math.min(skeletonRows, 5) }).map((_, index) => <div key={index} className="rounded-2xl border border-line bg-card p-4"><Skeleton className="h-5 w-2/3" /><Skeleton className="mt-4 h-4 w-full" /><Skeleton className="mt-2 h-4 w-1/2" /></div>)}</div>
         : data.length ? <div className="space-y-3">{data.map((row, index) => {
