@@ -54,10 +54,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [sidebarOpen]);
   useEffect(() => {
     let frame = 0;
-    const updateScrollState = () => {
+    const updateScrollState = (event?: Event) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const scrollTop = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
+        const eventScrollTop = event?.target instanceof HTMLElement ? event.target.scrollTop : 0;
+        const scrollTop = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop, document.scrollingElement?.scrollTop || 0, eventScrollTop);
         setHeaderScrolled(scrollTop > 8);
       });
     };
