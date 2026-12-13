@@ -76,13 +76,19 @@ export function Badge({ children, variant = 'default', className, dot = false }:
 }
 
 export interface TableColumn<T> { key: string; header: ReactNode; cell: (row: T, index: number) => ReactNode; className?: string; headerClassName?: string }
-export function Table<T>({ columns, data, keyExtractor, loading = false, empty, minWidth = 760, onRowClick, skeletonRows = 6, selectedKeys, onSelectionChange }: { columns: TableColumn<T>[]; data: T[]; keyExtractor: (row: T) => string; loading?: boolean; empty?: ReactNode; minWidth?: number; onRowClick?: (row: T) => void; skeletonRows?: number; selectedKeys?: string[]; onSelectionChange?: (keys: string[]) => void }) {
+export function Table<T>({ columns, data, keyExtractor, loading = false, empty, minWidth = 760, onRowClick, skeletonRows = 6, selectedKeys, onSelectionChange, mobilePriority }: { columns: TableColumn<T>[]; data: T[]; keyExtractor: (row: T) => string; loading?: boolean; empty?: ReactNode; minWidth?: number; onRowClick?: (row: T) => void; skeletonRows?: number; selectedKeys?: string[]; onSelectionChange?: (keys: string[]) => void; mobilePriority?: string[] }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const canSelect = !!selectedKeys && !!onSelectionChange;
   const selectable = canSelect && selectionMode;
   const pageKeys = data.map(keyExtractor);
   const selectedOnPage = pageKeys.filter((key) => selectedKeys?.includes(key));
   const allSelected = pageKeys.length > 0 && selectedOnPage.length === pageKeys.length;
+  const actionColumns = columns.filter((column) => !column.header || (typeof column.header === 'string' && !column.header.trim()));
+  const detailColumns = columns.filter((column) => column !== columns[0] && !actionColumns.includes(column));
+  const orderedMobileColumns = mobilePriority?.length ? [...detailColumns].sort((a, b) => {
+    const rank = (key: string) => { const priority = mobilePriority.indexOf(key); return priority < 0 ? mobilePriority.length + detailColumns.findIndex((column) => column.key === key) : priority; };
+    return rank(a.key) - rank(b.key);
+  }) : detailColumns;
   const toggleAll = () => onSelectionChange?.(allSelected ? selectedKeys!.filter((key) => !pageKeys.includes(key)) : [...new Set([...selectedKeys!, ...pageKeys])]);
   return <div className="w-full">
     {canSelect && <div className="flex justify-end border-b border-line px-3 py-1.5"><Button size="sm" variant="ghost" onClick={() => { if (selectionMode) onSelectionChange?.([]); setSelectionMode((value) => !value); }}>{selectionMode ? 'Done selecting' : 'Select rows'}</Button></div>}
@@ -90,9 +96,12 @@ export function Table<T>({ columns, data, keyExtractor, loading = false, empty, 
       {loading ? <div className="space-y-3">{Array.from({ length: Math.min(skeletonRows, 5) }).map((_, index) => <div key={index} className="rounded-2xl border border-line bg-card p-4"><Skeleton className="h-5 w-2/3" /><Skeleton className="mt-4 h-4 w-full" /><Skeleton className="mt-2 h-4 w-1/2" /></div>)}</div>
         : data.length ? <div className="space-y-3">{data.map((row, index) => {
           const key = keyExtractor(row), selected = selectedKeys?.includes(key) || false;
-          return <article key={key} role={onRowClick ? 'button' : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={onRowClick ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onRowClick(row); } } : undefined} className={cn('mobile-record-card rounded-2xl border border-line bg-card p-4 shadow-sm', onRowClick && 'cursor-pointer', selected && 'border-gold/60 bg-gold/5')}>
+          return <article key={key} role={onRowClick ? 'button' : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={onRowClick ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onRowClick(row); } } : undefined} className={cn('mobile-record-card relative rounded-2xl border border-line bg-card p-4 shadow-sm', onRowClick && 'cursor-pointer', selected && 'border-gold/60 bg-gold/5')}>
             <div className="flex min-w-0 items-start gap-3"><div className="min-w-0 flex-1 text-sm font-semibold">{columns[0]?.cell(row, index)}</div>{selectable && <input type="checkbox" aria-label={`Select row ${key}`} checked={selected} onClick={(event) => event.stopPropagation()} onChange={() => onSelectionChange!(selected ? selectedKeys!.filter((value) => value !== key) : [...selectedKeys!, key])} className="mt-1 h-5 w-5 shrink-0 accent-amber-500" />}</div>
-            {columns.length > 1 && <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line/70 pt-3">{columns.slice(1).map((column) => <div key={column.key} className="min-w-0 break-words"><dt className="mb-1 text-[9px] font-bold uppercase tracking-[.12em] text-[var(--muted)]">{column.header || 'Details'}</dt><dd className={cn('min-w-0 text-xs text-[var(--text)]', column.className)}>{column.cell(row, index)}</dd></div>)}</dl>}
+            {!!actionColumns.length && <div className="mobile-record-actions flex items-center gap-1">{actionColumns.map((column) => <div key={column.key} onClick={(event) => event.stopPropagation()}>{column.cell(row, index)}</div>)}</div>}
+            {!!orderedMobileColumns.length && <div className="mt-3 border-t border-line/70 pt-3"><dl className="grid grid-cols-2 gap-x-4 gap-y-3">{orderedMobileColumns.slice(0, 4).map((column) => <div key={column.key} className="min-w-0 break-words"><dt className="mb-1 text-[9px] font-bold uppercase tracking-[.12em] text-[var(--muted)]">{column.header || 'Details'}</dt><dd className={cn('min-w-0 text-xs text-[var(--text)]', column.className)}>{column.cell(row, index)}</dd></div>)}</dl>
+              {orderedMobileColumns.length > 4 && <details className="mobile-record-more" onClick={(event) => event.stopPropagation()}><summary>More details <span className="font-normal text-[var(--muted)]">({orderedMobileColumns.length - 4})</span></summary><dl className="grid grid-cols-2 gap-x-4 gap-y-3">{orderedMobileColumns.slice(4).map((column) => <div key={column.key} className="min-w-0 break-words"><dt className="mb-1 text-[9px] font-bold uppercase tracking-[.12em] text-[var(--muted)]">{column.header || 'Details'}</dt><dd className={cn('min-w-0 text-xs text-[var(--text)]', column.className)}>{column.cell(row, index)}</dd></div>)}</dl></details>}
+            </div>}
           </article>;
         })}</div> : <div className="rounded-2xl border border-dashed border-line bg-card/60 px-4 py-8 text-center">{empty || <EmptyState compact />}</div>}
     </div>

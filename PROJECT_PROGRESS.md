@@ -360,3 +360,30 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - `git diff --check` passed after this checkpoint. No automated tests or build have been run.
 - This improves perceived response speed and freshness while using cached data; it cannot make a slow Railway response, cold start, database query, or weak phone network physically faster. If those are still slow after deploy, compare API response times and Railway service logs.
 - Exact next steps: review diff → verify data remains visible while route/subtab refresh runs → check toast swipe and safe-area placement on iPhone/Android → deploy and compare API timings.
+## Mobile app polish and loading responsiveness — 2026-12-13
+
+### Completed
+
+- Reworked the mobile navigation into a full-screen drawer that slides in from the right, closes on route selection/backdrop tap, and locks page scrolling while open.
+- Kept a translucent fixed header under the phone safe-area. Dashboard uses the shop logo as the profile/settings shortcut and exposes a theme toggle; other pages use a transparent back control. The fixed bottom tray now meets the screen edge and accounts for the safe-area.
+- Tightened shared mobile page headings, action spacing, form-control sizes, scanner frame proportions, and inventory filter/card layouts. Inventory cards now prioritize stock, selling price, status, and category, with secondary details expandable. Empty-header row actions stay in a dedicated corner.
+- Enlarged the workspace restoration mark and text and added a restrained entrance/progress animation that respects reduced-motion preferences.
+- Improved perceived navigation speed by removing the route-change effect that invalidated all active queries, retaining cached results for 15 seconds, and refreshing stale results in the background. Order item search now loads only when the picker is opened and requests 30 results instead of 100.
+
+### Modified files
+
+- `packages/web/src/components/app-shell.tsx`
+- `packages/web/src/components/providers.tsx`
+- `packages/web/src/components/shared.tsx`
+- `packages/web/src/components/ui.tsx`
+- `packages/web/src/components/order-form.tsx`
+- `packages/web/src/app/(dashboard)/items/page.tsx`
+- `packages/web/src/app/globals.css`
+- `PROJECT_PROGRESS.md`
+
+### Verification, pending work, and known limits
+
+- `git diff --check` is the only verification planned for this checkpoint. Automated tests and production builds have not been run.
+- Actual iPhone Safari and Android device rendering, safe-area fit, menu scrolling, barcode camera framing, and route timing still need hands-on verification. This workspace session cannot simulate those physical devices or guarantee upstream Railway/database response speed.
+- No deployment or Git push was performed.
+- Exact next steps: review the diff → verify on a phone and desktop → commit and push → confirm Railway/Vercel deployments → compare navigation and API timings after deployment.

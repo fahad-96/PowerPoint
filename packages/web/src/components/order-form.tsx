@@ -24,7 +24,7 @@ export function OrderForm({ mode, orderId }: { mode: OrderMode; orderId?: string
   const catalogRef = useRef<HTMLDivElement>(null);
   const debouncedSearch = useDebouncedValue(itemSearch);
   const orderQuery = useQuery({ queryKey: [basePath, orderId], queryFn: () => orderService.get(mode, orderId!), enabled: !!orderId });
-  const itemsQuery = useQuery({ queryKey: ['items', 'order-form', debouncedSearch], queryFn: () => itemService.list({ limit: 100, status: 'ACTIVE', search: debouncedSearch.trim() || undefined }), staleTime: 60000 });
+  const itemsQuery = useQuery({ queryKey: ['items', 'order-form', debouncedSearch], queryFn: () => itemService.list({ limit: 30, status: 'ACTIVE', search: debouncedSearch.trim() || undefined }), enabled: searchOpen, staleTime: 60000 });
   const customersQuery = useQuery({ queryKey: ['customers', 'order-form'], queryFn: () => customerService.list({ limit: 100, status: 'ACTIVE' }), enabled: isSale, staleTime: 60000 });
   const suppliersQuery = useQuery({ queryKey: ['suppliers', 'order-form'], queryFn: () => supplierService.list({ limit: 100, status: 'ACTIVE' }), enabled: !isSale, staleTime: 60000 });
   const items = useMemo(() => itemsQuery.data?.items || [], [itemsQuery.data]);
