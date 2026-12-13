@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download, FileText, Search } from 'lucide-react';
 import { PageHeader, QueryError, SearchInput } from '@/components/shared';
-import { Button, Card, CardHeader, EmptyState, Input, StatCard, Table, type TableColumn } from '@/components/ui';
+import { Button, Card, CardHeader, EmptyState, FilterPopover, Input, Select, StatCard, Table, type TableColumn } from '@/components/ui';
 import { reportService } from '@/lib/services';
 import { downloadBlob, formatDate, formatNumber, toDateInput } from '@/lib/utils';
 import { downloadTablePdf } from '@/lib/pdf';
@@ -19,10 +19,11 @@ export default function StockMovementsPage() {
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(toDateInput());
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('date-desc');
   const debouncedSearch = useDebouncedValue(search);
   const { shop, notify } = useStore();
   const query = useQuery({ queryKey: ['reports', 'stock-movements', from, to, debouncedSearch], queryFn: () => reportService.stockMovements({ from, to, search: debouncedSearch || undefined }) });
-  const entries = query.data?.entries ?? [];
+  const entries = useMemo(() => [...(query.data?.entries ?? [])].sort((a, b) => sortBy === 'date-asc' ? new Date(a.date).getTime() - new Date(b.date).getTime() : sortBy === 'item' ? a.itemName.localeCompare(b.itemName) : sortBy === 'quantity' ? b.quantity - a.quantity : new Date(b.date).getTime() - new Date(a.date).getTime()), [query.data?.entries, sortBy]);
   const columns = useMemo<TableColumn<StockMovementEntry>[]>(() => [
     { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (row) => formatDate(row.date) },
     { key: 'item', header: 'Item', cell: (row) => <div><p className="font-semibold">{row.itemName}</p><p className="mt-1 font-mono text-[9px] text-[var(--muted)]">{row.sku || row.barcode || 'No SKU'}</p></div> },
@@ -48,7 +49,7 @@ export default function StockMovementsPage() {
 
   return <>
     <PageHeader eyebrow="Inventory" title="Stock movements" description="Trace item quantities through completed purchase bills and sales invoices." actions={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={exportCsv} disabled={!entries.length} leftIcon={<Download className="h-3.5 w-3.5" />}>CSV</Button><Button size="sm" variant="outline" onClick={() => void exportPdf()} disabled={!query.data || !entries.length} leftIcon={<FileText className="h-3.5 w-3.5" />}>PDF</Button></div>} />
-    <div className="mb-5 flex flex-wrap items-center gap-2"><Card className="flex gap-2 p-2"><Input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} aria-label="From date" /><Input type="date" value={to} min={from} max={toDateInput()} onChange={(event) => setTo(event.target.value)} aria-label="To date" /></Card><SearchInput value={search} onChange={setSearch} placeholder="Search item, SKU, barcode or invoice…" className="sm:w-80" /></div>
+    <div className="mb-5 flex min-w-0 items-center gap-2"><SearchInput value={search} onChange={setSearch} placeholder="Search item, SKU, barcode or invoice…" className="min-w-0 flex-1 sm:w-80" /><FilterPopover activeCount={Number(from !== monthStart()) + Number(to !== toDateInput()) + Number(sortBy !== 'date-desc')}><Input type="date" label="From date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} aria-label="From date" /><Input type="date" label="To date" value={to} min={from} max={toDateInput()} onChange={(event) => setTo(event.target.value)} aria-label="To date" /><Select value={sortBy} onChange={(event) => setSortBy(event.target.value)} options={[{ value: 'date-desc', label: 'Newest movement' }, { value: 'date-asc', label: 'Oldest movement' }, { value: 'item', label: 'Item A–Z' }, { value: 'quantity', label: 'Largest quantity' }]} /></FilterPopover></div>
     {query.error ? <Card><QueryError error={query.error} onRetry={() => void query.refetch()} /></Card> : <>
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Stock received" value={formatNumber(query.data?.totals.stockIn)} icon={<ArrowDownLeft className="h-5 w-5" />} accent="green" loading={query.isLoading} />

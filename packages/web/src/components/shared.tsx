@@ -6,6 +6,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Bell, CheckCircle2, ChevronRight, Info, RefreshCw, Search, Trash2, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button, Input, Modal, Skeleton } from './ui';
 import { cn, titleCase } from '@/lib/utils';
 import { useStore } from '@/lib/store';
@@ -26,7 +27,10 @@ export function AnimatedBrandMark({ size = 112, loop = true }: { size?: number; 
   </motion.div>;
 }
 export function PageHeader({ title, description, eyebrow, actions, children }: { title: string; description?: string; eyebrow?: string; actions?: ReactNode; children?: ReactNode }) {
-  return <div className="page-header mb-5 animate-slide-up"><div className="page-header-content flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div className="min-w-0">{eyebrow && <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-gold">{eyebrow}</p>}<h1 className="display-title text-2xl leading-tight sm:text-4xl">{title}</h1>{description && <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{description}</p>}</div>{actions && <div className="page-header-actions flex flex-wrap items-center gap-2">{actions}</div>}</div>{children}</div>;
+  const pathname = usePathname(), router = useRouter();
+  const detailRoute = /^\/(sales|purchases|payments|customers|suppliers|sales-orders|purchase-orders)\/[^/]+(?:\/edit)?$/.test(pathname);
+  const backPath = detailRoute ? `/${pathname.split('/')[1]}` : '';
+  return <div className="page-header mb-5 animate-slide-up">{detailRoute && <button type="button" className="page-header-back mb-2 inline-flex h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[var(--muted)] transition hover:bg-gold/10 hover:text-gold" onClick={() => router.push(backPath)} aria-label={`Back to ${backPath.slice(1)}`}><span aria-hidden="true">←</span><span>Back</span></button>}<div className="page-header-content flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div className="min-w-0">{eyebrow && <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-gold">{eyebrow}</p>}<h1 className="display-title text-2xl leading-tight sm:text-4xl">{title}</h1>{description && <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{description}</p>}</div>{actions && <div className="page-header-actions flex flex-wrap items-center gap-2">{actions}</div>}</div>{children}</div>;
 }
 export function SearchInput({ value, onChange, placeholder = 'Search…', className }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) {
   return <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} leftIcon={<Search className="h-4 w-4" />} rightElement={value ? <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="rounded p-1 text-[var(--muted)] hover:text-[var(--text)]"><X className="h-3.5 w-3.5" /></button> : undefined} containerClassName={cn('w-full sm:w-64', className)} />;
