@@ -13,7 +13,7 @@ import { PaymentFormModal } from '@/components/payment-form';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DropdownMenu, EmptyState, Input, Modal, Pagination, Select, Table, Tabs, Textarea, type TableColumn } from '@/components/ui';
 import { customerLedgerService, customerService, paymentService, saleService } from '@/lib/services';
 import { asNumber, downloadBlob, formatCurrency, formatDate, getId, hasRole, toDateInput } from '@/lib/utils';
-import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, sharePaymentReceiptViaWhatsApp, whatsappContactUrl, type TablePdfOptions } from '@/lib/pdf';
+import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, sharePaymentReceiptViaWhatsApp, sharePdfViaWhatsApp, type TablePdfOptions } from '@/lib/pdf';
 import { useStore } from '@/lib/store';
 import { getErrorMessage } from '@/lib/errors';
 import type { Payment, Sale } from '@/lib/types';
@@ -33,6 +33,13 @@ export default function CustomerDetailPage() {
   const adjustForm = useForm<AdjustInput, any, AdjustValues>({ resolver: zodResolver(adjustSchema), defaultValues: { type: 'DEBIT', amount: 0, date: toDateInput(), notes: '' } });
   const adjustMutation = useMutation({ mutationFn: (values: AdjustValues) => customerLedgerService.adjustCredit(id, values), onSuccess: () => { notify({ title: 'Credit adjustment posted', message: 'The customer statement has been updated.', type: 'success' }); setAdjustOpen(false); adjustForm.reset(); queryClient.invalidateQueries({ queryKey: ['customers', id] }); }, onError: (error) => notify({ title: 'Adjustment failed', message: getErrorMessage(error), type: 'error' }) });
   const customer = customerQuery.data, balance = customer?.outstandingBalance ?? customer?.balance ?? 0;
+  const shareReceiptWhatsApp = async (payment: Payment) => {
+    try {
+      const result = await sharePaymentReceiptViaWhatsApp(payment, shop, { name: customer?.name, phone: customer?.phone });
+      if (result === 'shared') notify({ title: 'Share sheet closed', message: 'Check WhatsApp to confirm whether the receipt was sent.', type: 'info' });
+      else if (result === 'downloaded') notify({ title: 'Receipt PDF downloaded', message: 'WhatsApp opened. Attach the downloaded PDF before sending.', type: 'info' });
+    } catch (error) { notify({ title: 'Could not share receipt', message: getErrorMessage(error), type: 'error' }); }
+  };
   const ledger = useMemo<LedgerRow[]>(() => {
     if (ledgerQuery.data?.length) return ledgerQuery.data;
     const saleRows: LedgerRow[] = (salesQuery.data?.items || []).filter((sale) => sale.status === 'COMPLETED').map((sale) => ({ id: `sale-${getId(sale)}`, date: sale.invoiceDate, description: 'Sale invoice', reference: sale.invoiceNumber, debit: sale.grandTotal ?? sale.totalAmount, credit: 0 }));
@@ -53,7 +60,7 @@ export default function CustomerDetailPage() {
     { key: 'mode', header: 'Mode', cell: (payment) => <StatusBadge status={payment.paymentMode} /> },
     { key: 'reference', header: 'Reference', cell: (payment) => <span className="font-mono text-[10px]">{payment.reference || payment.sale?.invoiceNumber || 'General receipt'}</span> },
     { key: 'amount', header: 'Received', headerClassName: 'text-right', className: 'text-right font-mono font-bold text-emerald-500', cell: (payment) => formatCurrency(payment.amount) },
-    { key: 'actions', header: '', cell: (payment) => <DropdownMenu trigger={<span className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-gold/10"><MoreHorizontal className="h-4 w-4" /></span>} items={[{ label: 'Open receipt', icon: <Eye className="h-4 w-4" />, onClick: () => router.push(`/payments/${getId(payment)}`) }, { label: 'Share receipt on WhatsApp', icon: <MessageCircle className="h-4 w-4" />, onClick: () => void sharePaymentReceiptViaWhatsApp(payment, shop, { name: customer?.name, phone: customer?.phone }) }]} /> },
+    { key: 'actions', header: '', cell: (payment) => <DropdownMenu trigger={<span className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-gold/10"><MoreHorizontal className="h-4 w-4" /></span>} items={[{ label: 'Open receipt', icon: <Eye className="h-4 w-4" />, onClick: () => router.push(`/payments/${getId(payment)}`) }, { label: 'Share receipt on WhatsApp', icon: <MessageCircle className="h-4 w-4" />, onClick: () => void shareReceiptWhatsApp(payment) }]} /> },
   ];
   const ledgerColumns: TableColumn<LedgerRow & { running: number }>[] = [
     { key: 'date', header: 'Date', cell: (row) => <span className="whitespace-nowrap">{formatDate(row.date)}</span> },
@@ -80,11 +87,13 @@ export default function CustomerDetailPage() {
     const target = window.open('about:blank', '_blank');
     try {
       const doc = await createTablePdf(customerStatementPdfOptions());
-      downloadPdfDocument(doc, `${customer.name}-statement`);
-      const attachmentNote = 'The statement PDF has been downloaded. Please attach it before sending.';
       if (channel === 'whatsapp' && customer.phone) {
-        if (target) target.location.href = whatsappContactUrl(customer.phone, `Hello ${customer.name}, please find your account statement. ${attachmentNote}`);
+        const result = await sharePdfViaWhatsApp(doc, `${customer.name}-statement`, customer.phone, `Hello ${customer.name}, please find your account statement.`, target);
+        if (result === 'shared') notify({ title: 'Share sheet closed', message: 'Check WhatsApp to confirm whether the statement was sent.', type: 'info' });
+        else if (result === 'downloaded') notify({ title: 'Statement PDF downloaded', message: 'WhatsApp opened. Attach the downloaded PDF before sending.', type: 'info' });
       } else if (channel === 'email' && customer.email) {
+        const attachmentNote = 'The statement PDF has been downloaded. Please attach it before sending.';
+        downloadPdfDocument(doc, `${customer.name}-statement`);
         if (target) target.location.href = emailDraftUrl(customer.email, `Account statement - ${customer.name}`, `Hello ${customer.name},\n\nPlease find your account statement. ${attachmentNote}\n\nRegards,\n${shop?.name || 'Power Point Electricals'}`);
       } else {
         target?.close();

@@ -8,7 +8,7 @@ import { ConfirmDialog, PageHeader, QueryError, StatusBadge } from '@/components
 import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Skeleton, Table, type TableColumn } from '@/components/ui';
 import { PaymentFormModal } from './payment-form';
 import { purchaseService, saleService } from '@/lib/services';
-import { createInvoicePdf, downloadInvoicePdf, downloadPdfDocument, emailDraftUrl, printInvoicePdf, whatsappContactUrl } from '@/lib/pdf';
+import { createInvoicePdf, downloadInvoicePdf, downloadPdfDocument, emailDraftUrl, printInvoicePdf, sharePdfViaWhatsApp } from '@/lib/pdf';
 import { amountInWords, formatCurrency, formatDate, formatDateTime, formatNumber, getId, titleCase, transactionTotals } from '@/lib/utils';
 import { useStore } from '@/lib/store';
 import { BrandEmblem } from './brand-emblem';
@@ -36,12 +36,16 @@ export function TransactionDetail({ mode, id }: { mode: 'sale' | 'purchase'; id:
     setPdfBusy(true);
     try {
       const doc = await createInvoicePdf(sale, shop);
-      downloadPdfDocument(doc, sale.invoiceNumber || 'tax-invoice');
-      const attachmentNote = 'The PDF has been downloaded. Please attach it before sending.';
       if (channel === 'whatsapp') {
-        const message = `Hello ${sale.customer?.name || sale.customerName || ''}, please find invoice ${sale.invoiceNumber}. ${attachmentNote} Thank you, ${shop?.name || 'Power Point Electricals'}.`;
-        if (target) target.location.href = whatsappContactUrl(phone, message);
-      } else if (target) {
+        const message = `Hello ${sale.customer?.name || sale.customerName || ''}, please find invoice ${sale.invoiceNumber}. Thank you, ${shop?.name || 'Power Point Electricals'}.`;
+        const result = await sharePdfViaWhatsApp(doc, sale.invoiceNumber || 'tax-invoice', phone, message, target);
+        if (result === 'shared') notify({ title: 'Share sheet closed', message: 'Check WhatsApp to confirm whether the invoice was sent.', type: 'info' });
+        else if (result === 'downloaded') notify({ title: 'Invoice PDF downloaded', message: 'WhatsApp opened. Attach the downloaded PDF before sending.', type: 'info' });
+      } else {
+        downloadPdfDocument(doc, sale.invoiceNumber || 'tax-invoice');
+      }
+      const attachmentNote = 'The PDF has been downloaded. Please attach it before sending.';
+      if (channel === 'email' && target) {
         target.location.href = emailDraftUrl(email, `Invoice ${sale.invoiceNumber}`, `Hello ${sale.customer?.name || ''},\n\nPlease find invoice ${sale.invoiceNumber}. ${attachmentNote}\n\nThank you,\n${shop?.name || 'Power Point Electricals'}`);
       }
     } catch (error) { target?.close(); notify({ title: 'Could not prepare invoice PDF', message: getErrorMessage(error), type: 'error' }); }

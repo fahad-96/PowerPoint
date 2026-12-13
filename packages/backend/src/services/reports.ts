@@ -2,7 +2,7 @@ import { Prisma, type PaymentMode } from "@prisma/client";
 import { Decimal } from "decimal.js";
 import { prisma } from "../db";
 import { dateRange, startOfDay, startOfMonth } from "../utils/dates";
-import { decimal, money, number } from "../utils/money";
+import { decimal, money, number, type Numeric } from "../utils/money";
 
 const saleReportInclude = { customer: true, items: true } satisfies Prisma.SaleInclude;
 
@@ -70,7 +70,14 @@ function roundedTotals<T extends Record<string, Decimal | number>>(totals: T): R
   return Object.fromEntries(Object.entries(totals).map(([key, value]) => [key, value instanceof Decimal ? money(value) : value]));
 }
 
-function dailyRevenueSeries(sales: Awaited<ReturnType<typeof salesFinancials>>["sales"]) {
+type RevenueSeriesSale = {
+  invoiceDate: Date;
+  grandTotal: Numeric;
+  taxableAmount: Numeric;
+  items: Array<{ quantity: Numeric; purchasePrice: Numeric }>;
+};
+
+function dailyRevenueSeries(sales: RevenueSeriesSale[]) {
   const groups = new Map<string, { label: string; revenue: Decimal; profit: Decimal }>();
   for (const sale of sales) {
     const key = sale.invoiceDate.toISOString().slice(0, 10);

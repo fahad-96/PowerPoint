@@ -7,7 +7,7 @@ import { ConfirmDialog, PageHeader, QueryError, SearchInput, StatusBadge } from 
 import { PartyFormModal } from '@/components/party-forms';
 import { BulkActionBar, Button, Card, DropdownMenu, EmptyState, FilterPopover, Pagination, Select, Table, type TableColumn } from '@/components/ui';
 import { supplierLedgerService, supplierService } from '@/lib/services';
-import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, whatsappContactUrl } from '@/lib/pdf';
+import { createTablePdf, downloadPdfDocument, downloadTablePdf, emailDraftUrl, sharePdfViaWhatsApp } from '@/lib/pdf';
 import { formatCurrency, formatDate, getId } from '@/lib/utils';
 import { useDebouncedValue } from '@/lib/hooks';
 import { getErrorMessage } from '@/lib/errors';
@@ -32,10 +32,16 @@ export default function SuppliersPage() {
       const options = { title: 'Supplier statement', subtitle: `${supplier.name} · ${supplier.phone || 'No phone'} · Generated ${formatDate(new Date())}`, shop, filename: `${supplier.name}-statement`, headers: ['Date', 'Particulars', 'Reference', 'Debit', 'Credit', 'Balance'], rows, summary: [['Opening balance', `${formatCurrency(supplier.openingBalance)} Cr`], ['Closing balance', `${formatCurrency(Math.abs(closing))} ${closing >= 0 ? 'Cr' : 'Dr'}`]] as Array<[string, string]> };
       if (channel === 'download') await downloadTablePdf(options);
       else {
-        const doc = await createTablePdf(options); downloadPdfDocument(doc, options.filename);
-        const attachmentNote = 'The statement PDF has been downloaded. Please attach it before sending.';
-        if (channel === 'whatsapp' && supplier.phone && target) target.location.href = whatsappContactUrl(supplier.phone, `Hello ${supplier.name}, please find your account statement. ${attachmentNote}`);
-        else if (channel === 'email' && supplier.email && target) target.location.href = emailDraftUrl(supplier.email, `Account statement - ${supplier.name}`, `Hello ${supplier.name},\n\nPlease find your account statement. ${attachmentNote}\n\nRegards,\n${shop?.name || 'Power Point Electricals'}`);
+        const doc = await createTablePdf(options);
+        if (channel === 'whatsapp' && supplier.phone) {
+          const result = await sharePdfViaWhatsApp(doc, options.filename, supplier.phone, `Hello ${supplier.name}, please find your account statement.`, target);
+          if (result === 'shared') notify({ title: 'Share sheet closed', message: 'Check WhatsApp to confirm whether the statement was sent.', type: 'info' });
+          else if (result === 'downloaded') notify({ title: 'Statement PDF downloaded', message: 'WhatsApp opened. Attach the downloaded PDF before sending.', type: 'info' });
+        } else if (channel === 'email' && supplier.email && target) {
+          const attachmentNote = 'The statement PDF has been downloaded. Please attach it before sending.';
+          downloadPdfDocument(doc, options.filename);
+          target.location.href = emailDraftUrl(supplier.email, `Account statement - ${supplier.name}`, `Hello ${supplier.name},\n\nPlease find your account statement. ${attachmentNote}\n\nRegards,\n${shop?.name || 'Power Point Electricals'}`);
+        }
         else { target?.close(); notify({ title: channel === 'email' ? 'No supplier email address' : 'No supplier phone number', message: 'Add the supplier contact in their profile to use this option.', type: 'warning' }); }
       }
     } catch (error) { target?.close(); notify({ title: 'Statement PDF export failed', message: getErrorMessage(error), type: 'error' }); }

@@ -371,27 +371,45 @@ export async function printPaymentReceiptPdf(payment: Payment, shop?: Shop | nul
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export type WhatsAppPdfShareResult = 'shared' | 'downloaded' | 'cancelled';
+
+export async function sharePdfViaWhatsApp(doc: jsPDF, filename: string, phone: string, message: string, target = window.open('about:blank', '_blank')): Promise<WhatsAppPdfShareResult> {
+  const normalizedPhone = phone.replace(/\D/g, '').replace(/^0+/, '');
+  if (normalizedPhone.length < 8 || normalizedPhone.length > 15) {
+    target?.close();
+    throw new Error('A valid customer or supplier phone number is required for WhatsApp sharing.');
+  }
+  const safeFilename = `${filename.replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '') || 'document'}.pdf`;
+  const file = new File([doc.output('blob')], safeFilename, { type: 'application/pdf' });
+  let supportsFileShare = false;
+  try { supportsFileShare = typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] }); } catch { supportsFileShare = false; }
+  if (supportsFileShare) {
+    try {
+      await navigator.share({ files: [file], title: safeFilename.replace(/\.pdf$/i, ''), text: message });
+      target?.close();
+      return 'shared';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') { target?.close(); return 'cancelled'; }
+    }
+  }
+  doc.save(safeFilename);
+  const fallbackMessage = `${message}\nThe PDF was downloaded. Please attach it to this WhatsApp chat before sending.`;
+  if (target) target.location.href = whatsappContactUrl(phone, fallbackMessage);
+  else window.location.assign(whatsappContactUrl(phone, fallbackMessage));
+  return 'downloaded';
+}
+
 export async function sharePaymentReceiptViaWhatsApp(payment: Payment, shop?: Shop | null, recipient?: { name?: string; phone?: string }) {
-  const target = window.open('about:blank', '_blank');
   const receiptNumber = payment.paymentNumber || `PAY-${payment.id.slice(-8).toUpperCase()}`;
   const partyName = recipient?.name || payment.customer?.name || payment.supplier?.name || 'there';
+  const phone = recipient?.phone || payment.customer?.phone || payment.supplier?.phone || '';
+  if (phone.replace(/\D/g, '').replace(/^0+/, '').length < 8) throw new Error('Add a valid customer or supplier phone number before sharing this receipt on WhatsApp.');
+  const target = window.open('about:blank', '_blank');
   const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(payment.amount);
   const message = `Hello ${partyName}, here is the ${payment.type === 'RECEIVED' ? 'receipt' : 'payment voucher'} ${receiptNumber} for ${amount} dated ${formatDate(payment.paymentDate)}. Thank you — ${shop?.name || 'Power Point Electricals'}.`;
   try {
     const doc = await createPaymentReceiptPdf(payment, shop);
-    const filename = `${receiptNumber.replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
-    const file = new File([doc.output('blob')], filename, { type: 'application/pdf' });
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      target?.close();
-      await navigator.share({ files: [file], title: receiptNumber, text: message });
-      return 'shared';
-    }
-    doc.save(filename);
-    const phone = recipient?.phone || payment.customer?.phone || payment.supplier?.phone || '';
-    const fallbackMessage = `${message}\nThe receipt PDF was downloaded. Please attach it to this WhatsApp message before sending.`;
-    if (target) target.location.href = whatsappContactUrl(phone, fallbackMessage);
-    else window.open(whatsappContactUrl(phone, fallbackMessage), '_blank', 'noopener,noreferrer');
-    return 'downloaded';
+    return await sharePdfViaWhatsApp(doc, receiptNumber, phone, message, target);
   } catch (error) {
     target?.close();
     throw error;

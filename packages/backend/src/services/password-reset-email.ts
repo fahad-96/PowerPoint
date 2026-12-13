@@ -1,7 +1,8 @@
 import nodemailer from "nodemailer";
+import type { Transporter } from "nodemailer";
 import { config } from "../config";
 
-let smtpTransporter: nodemailer.Transporter | undefined;
+let smtpTransporter: Transporter | undefined;
 
 export function isPasswordResetEmailConfigured() {
   const from = config.EMAIL_FROM || config.SMTP_FROM;
