@@ -30,7 +30,7 @@ export default function ReportsPage() {
   const stock = useQuery({ queryKey: ['reports', 'stock', params], queryFn: () => reportService.stock(params), enabled: tab === 'stock' });
   const profit = useQuery({ queryKey: ['reports', 'profit-loss', params], queryFn: () => reportService.profitLoss(params), enabled: tab === 'profit' });
   const prefetchReport = (value: string) => {
-    const queries: Record<string, () => Promise<unknown>> = {
+    const queries: Partial<Record<string, () => Promise<unknown>>> = {
       dashboard: () => reportService.dashboard(params),
       gstr1: () => reportService.gstr1(params),
       gstr3b: () => reportService.gstr3b(params),
