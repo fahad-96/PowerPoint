@@ -4,6 +4,17 @@ import { useStore } from './store';
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:4000/api');
 let csrfToken: string | null = null;
 export function setCsrfToken(value: string | null) { csrfToken = value; }
+function getClientDeviceId() {
+  try {
+    const key = 'power-point-client-device-id';
+    let id = window.localStorage.getItem(key);
+    if (!id) {
+      id = window.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(key, id);
+    }
+    return id;
+  } catch { return undefined; }
+}
 export const api = axios.create({
   baseURL: API_URL,
   timeout: 30000,
@@ -15,6 +26,10 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (typeof Intl !== 'undefined') {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (timeZone) config.headers['X-Client-Timezone'] = timeZone;
+  }
+  if (typeof window !== 'undefined') {
+    const deviceId = getClientDeviceId();
+    if (deviceId) config.headers['X-Client-Device-ID'] = deviceId;
   }
   return config;
 });

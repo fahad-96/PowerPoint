@@ -461,3 +461,34 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - **10,000 simultaneous users is not verified or promised.** A production-ready capacity claim needs load tests against a separate environment, Railway resource/replica capacity, MongoDB Atlas tier and connection limits, observability, and likely distributed caching/rate-limit/session infrastructure. No load test was run against production.
 - Not pushed or deployed. Device-specific date layout, navigation overlay behavior, saved-customer flows, barcode races, role visibility and live performance still need hands-on acceptance checks in a staging deployment.
 - Exact next steps: review the diff → apply the reviewed additive MongoDB schema/index update on staging and backfill existing barcode reservations after checking for duplicate barcodes → run feature and security tests on staging → load-test a separate environment toward 10,000 simultaneous users and tune hosting/Atlas resources → inspect staging on iPhone Safari and desktop → commit/push and deploy only after the schema and acceptance checks pass.
+
+## Continuous barcode scanning and device location — 2026-12-15
+
+### Completed
+
+- Camera scanners now stay open after a successful read. The scanner re-arms after the barcode leaves the camera view, so the same barcode held in front of the camera is not added repeatedly, while the next item can be scanned without reopening the camera.
+- Successful barcode additions/lookups play a short confirmation beep. Audio is prepared from the explicit camera-button gesture for mobile browser autoplay policies.
+- Browser profiles now keep a random local device ID and send it as non-authentication metadata. Signing in again from the same browser profile revokes its prior active session for the same account, so new sessions do not accumulate duplicate active-device records.
+- Added an explicit “Share location” action for the current session. The browser requests geolocation permission only after the user clicks; approved latitude, longitude, accuracy and timestamp are stored on that active session and shown in the device list. Location is not fetched silently.
+
+### Modified files
+
+- `packages/backend/prisma/schema.prisma`
+- `packages/backend/src/app.ts`
+- `packages/backend/src/routes/auth.ts`
+- `packages/backend/src/services/sessions.ts`
+- `packages/web/src/app/(dashboard)/items/page.tsx`
+- `packages/web/src/app/(dashboard)/sessions/page.tsx`
+- `packages/web/src/components/transaction-form.tsx`
+- `packages/web/src/lib/api.ts`
+- `packages/web/src/lib/barcode-scanner.ts`
+- `packages/web/src/lib/services.ts`
+- `PROJECT_PROGRESS.md`
+
+### Verification, pending tasks and known issues
+
+- `npm run build` passed for backend and web on 2026-12-15. Feature-level tests, camera hardware tests and browser geolocation permission tests were not run.
+- Production needs the reviewed Prisma schema update before the additional session fields are available. This change is additive, but deployment must apply the schema before the backend begins reading/writing these fields.
+- Geolocation requires HTTPS and browser permission; some devices return approximate coordinates or reject access. The app stores coordinates only after an explicit click. Users can clear/revoke browser location permission in browser settings.
+- Device deduplication identifies the same browser profile through local storage. Different browsers/profiles on the same physical phone are separate device identities. Legacy sessions created before the device ID exists may remain in the active list until they expire or are signed out.
+- Exact next steps: apply the additive schema update on staging → deploy to staging → verify successive scans and beep on a phone and USB scanner → approve location in Safari/Chrome and verify coordinates are saved → sign in twice in one browser profile and confirm there is only one active session → review and then push/deploy.

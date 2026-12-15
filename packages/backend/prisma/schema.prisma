@@ -202,9 +202,14 @@ model UserSession {
   secretHash  String    @unique
   csrfToken   String
   deviceName  String?
+  deviceId    String?
   rememberMe  Boolean   @default(true)
   userAgent   String?
   ipAddress   String?
+  locationLatitude  Float?
+  locationLongitude Float?
+  locationAccuracy  Float?
+  locationUpdatedAt DateTime?
   expiresAt   DateTime
   revokedAt   DateTime?
   lastUsedAt  DateTime?
@@ -214,6 +219,7 @@ model UserSession {
 
   @@index([shopId, userId, expiresAt])
   @@index([userId, revokedAt])
+  @@index([userId, deviceId, revokedAt])
   @@index([expiresAt])
 }
 

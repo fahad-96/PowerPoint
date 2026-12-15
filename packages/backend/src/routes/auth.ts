@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
 import { config } from "../config";
 import { prisma } from "../db";
 import { clearAuthCookie, requireAuth, setSessionCookies } from "../middleware/auth";
@@ -127,10 +128,22 @@ authRouter.get("/sessions", requireAuth, asyncHandler(async (req, res) => {
   const auth = getAuth(req);
   const sessions = await prisma.userSession.findMany({
     where: { userId: auth.userId, shopId: auth.shopId, ...activeSessionFilter, expiresAt: { gt: new Date() } },
-    select: { id: true, deviceName: true, userAgent: true, createdAt: true, lastUsedAt: true, expiresAt: true },
+    select: { id: true, deviceName: true, userAgent: true, createdAt: true, lastUsedAt: true, expiresAt: true, locationLatitude: true, locationLongitude: true, locationAccuracy: true, locationUpdatedAt: true },
     orderBy: { createdAt: "desc" },
   });
   sendSuccess(res, { sessions: sessions.map((session) => ({ ...session, isCurrent: session.id === auth.sessionId })) });
+}));
+
+authRouter.post("/sessions/location", requireAuth, validate({ body: z.object({ latitude: z.number().finite().min(-90).max(90), longitude: z.number().finite().min(-180).max(180), accuracy: z.number().finite().positive().max(100_000).optional() }) }), asyncHandler(async (req, res) => {
+  const auth = getAuth(req);
+  if (!auth.sessionId) throw new AppError("This login session cannot store device location", 409, "SESSION_LOCATION_UNAVAILABLE");
+  const { latitude, longitude, accuracy } = req.body as { latitude: number; longitude: number; accuracy?: number };
+  const updated = await prisma.userSession.updateMany({
+    where: { id: auth.sessionId, userId: auth.userId, shopId: auth.shopId, ...activeSessionFilter, expiresAt: { gt: new Date() } },
+    data: { locationLatitude: latitude, locationLongitude: longitude, locationAccuracy: accuracy ?? null, locationUpdatedAt: new Date() },
+  });
+  if (!updated.count) throw new AppError("Current device session was not found", 404, "SESSION_NOT_FOUND");
+  sendSuccess(res, { message: "Device location saved for this active session" });
 }));
 
 authRouter.delete("/sessions/:id", requireAuth, validate({ params: idParams }), asyncHandler(async (req, res) => {

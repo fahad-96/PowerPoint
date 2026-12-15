@@ -33,7 +33,7 @@ app.use(cors({
     return callback(null, false);
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Client-Timezone"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Client-Timezone", "X-Client-Device-ID"],
 }));
 app.use(compression());
 app.use(express.json({ limit: "50mb" }));

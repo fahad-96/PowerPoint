@@ -23,21 +23,31 @@ export async function createUserSession(user: { id: string; shopId: string }, re
   const csrfToken = randomBytes(32).toString("base64url");
   const userAgent = req.get("user-agent")?.slice(0, 500) || null;
   const deviceName = describeDevice(userAgent, req.get("x-client-timezone"));
+  const deviceHeader = req.get("x-client-device-id");
+  const deviceId = deviceHeader && /^[a-f0-9-]{36}$/i.test(deviceHeader) ? deviceHeader.toLowerCase() : null;
   const expiresAt = new Date(Date.now() + durationSeconds * 1000);
-  const session = await prisma.userSession.create({
-    data: {
-      userId: user.id,
-      shopId: user.shopId,
-      secretHash: hashSessionSecret(secret),
-      csrfToken,
-      deviceName,
-      rememberMe,
-      userAgent,
-      ipAddress: req.ip?.slice(0, 100) || null,
-      expiresAt,
-      lastUsedAt: new Date(),
-    },
-    select: { id: true, expiresAt: true, createdAt: true, deviceName: true },
+  const session = await prisma.$transaction(async (tx) => {
+    const now = new Date();
+    if (deviceId) await tx.userSession.updateMany({
+      where: { userId: user.id, shopId: user.shopId, deviceId, ...activeSessionFilter, expiresAt: { gt: now } },
+      data: { revokedAt: now },
+    });
+    return tx.userSession.create({
+      data: {
+        userId: user.id,
+        shopId: user.shopId,
+        secretHash: hashSessionSecret(secret),
+        csrfToken,
+        deviceName,
+        deviceId,
+        rememberMe,
+        userAgent,
+        ipAddress: req.ip?.slice(0, 100) || null,
+        expiresAt,
+        lastUsedAt: now,
+      },
+      select: { id: true, expiresAt: true, createdAt: true, deviceName: true },
+    });
   });
   return { secret, csrfToken, session };
 }

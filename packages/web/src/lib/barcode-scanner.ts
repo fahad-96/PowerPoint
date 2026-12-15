@@ -3,6 +3,29 @@
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType, NotFoundException } from '@zxing/library';
 
+let audioContext: AudioContext | null = null;
+
+/** Resume audio from the user's camera-button gesture, for reliable iOS beeps. */
+export function prepareBarcodeAudio() {
+  if (typeof window === 'undefined') return;
+  const AudioContextConstructor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextConstructor) return;
+  audioContext ??= new AudioContextConstructor();
+  if (audioContext.state === 'suspended') void audioContext.resume().catch(() => undefined);
+}
+
+export function playBarcodeBeep() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = 'sine'; oscillator.frequency.value = 1046;
+  gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.12);
+  oscillator.connect(gain); gain.connect(audioContext.destination);
+  oscillator.start(); oscillator.stop(audioContext.currentTime + 0.13);
+}
+
 /** Starts a camera scanner that supports common 1D retail and 2D barcodes across modern browsers. */
 export async function startBarcodeCameraScan(
   video: HTMLVideoElement,
@@ -14,11 +37,17 @@ export async function startBarcodeCameraScan(
   const hints = new Map();
   hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93, BarcodeFormat.ITF, BarcodeFormat.CODABAR, BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX]);
   const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 90, delayBetweenScanSuccess: 250 });
-  let delivered = false;
+  let armed = true;
+  let missedFrames = 0;
   const controls = await reader.decodeFromConstraints({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } } }, video, (result, error) => {
     const value = result?.getText()?.trim();
-    if (value && !delivered) { delivered = true; onDetected(value); }
-    else if (error && !(error instanceof NotFoundException)) {
+    if (value) {
+      missedFrames = 0;
+      if (armed) { armed = false; onDetected(value); }
+    } else if (error instanceof NotFoundException) {
+      missedFrames += 1;
+      if (missedFrames >= 4) armed = true;
+    } else if (error) {
       // Per-frame decode misses are normal; only camera setup errors are surfaced by the promise.
     }
   });
