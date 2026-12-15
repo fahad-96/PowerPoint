@@ -44,6 +44,15 @@ itemRouter.get("/", validate({ query: itemQuerySchema }), asyncHandler(async (re
   sendSuccess(res, paginated(items, total, query.page, query.limit));
 }));
 
+itemRouter.get("/barcode/:barcode", asyncHandler(async (req, res) => {
+  const { shopId } = getAuth(req);
+  const barcode = String(req.params.barcode || "").trim();
+  if (!barcode) throw new AppError("Barcode is required", 422, "BARCODE_REQUIRED");
+  const item = await prisma.item.findFirst({ where: { shopId, barcode: { equals: barcode, mode: "insensitive" } } });
+  if (!item) throw new AppError("No item uses this barcode", 404, "BARCODE_NOT_FOUND");
+  sendSuccess(res, { item });
+}));
+
 itemRouter.get("/categories", asyncHandler(async (req, res) => {
   const { shopId } = getAuth(req);
   const items = await prisma.item.findMany({ where: { shopId, category: { not: null } }, select: { category: true } });

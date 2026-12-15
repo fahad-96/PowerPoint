@@ -1,4 +1,5 @@
 import api, { setCsrfToken } from './api';
+import axios from 'axios';
 import { matchesSearch, queryString } from './utils';
 import type {
   AuthData, CashBookReport, Customer, DashboardData, DayBookReport, Expense, GstReportRow, Gstr3bData, Item, ListParams,
@@ -251,6 +252,10 @@ export const authService = {
 const itemCrud = crud<Item>('/items', 'item', normalizeItem);
 export const itemService = {
   ...itemCrud,
+  findByBarcode: async (barcode: string) => {
+    try { return normalizeItem(unwrap<Raw>((await api.get<Raw>('/items/barcode/' + encodeURIComponent(barcode))).data, 'item')); }
+    catch (error) { if (axios.isAxiosError(error) && error.response?.status === 404) return null; throw error; }
+  },
   categories: async () => {
     const data = (await api.get<{ categories: string[] }>('/items/categories')).data;
     return data.categories || [];

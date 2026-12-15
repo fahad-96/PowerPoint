@@ -492,3 +492,40 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - Geolocation requires HTTPS and browser permission; some devices return approximate coordinates or reject access. The app stores coordinates only after an explicit click. Users can clear/revoke browser location permission in browser settings.
 - Device deduplication identifies the same browser profile through local storage. Different browsers/profiles on the same physical phone are separate device identities. Legacy sessions created before the device ID exists may remain in the active list until they expire or are signed out.
 - Exact next steps: apply the additive schema update on staging → deploy to staging → verify successive scans and beep on a phone and USB scanner → approve location in Safari/Chrome and verify coordinates are saved → sign in twice in one browser profile and confirm there is only one active session → review and then push/deploy.
+
+
+## Compact record UI and cross-page polish — 2026-12-15
+
+### Completed
+
+- Dashboard figures no longer truncate with ellipses; values can wrap inside narrow cards while retaining tabular number styling.
+- All shared record tables now show a compact summary first on phone and desktop. Other fields remain available through “Show details” / “More” expansion.
+- Date and time inputs are constrained to their parent width, including WebKit date text and calendar indicator sizing.
+- Toast notifications render in a portal above the dashboard blur and navigation stacking contexts.
+- Global top tray and its centered scrolling title are layered above app content and the soft blur edge.
+- Added an authenticated, shop-scoped exact barcode lookup. Item creation checks scanned or typed barcode values immediately and shows an existing item inline and in the existing-item dialog before save.
+- Custom sale items are now saved to the Items catalogue with zero stock before being added to the current invoice.
+- Sale and purchase register/dashboard refetches now run in the background after a successful save instead of delaying navigation.
+- App viewport now disables pinch zoom as requested.
+- Barcode controls remain before the associated Inventory and sale/purchase item lists.
+
+### Modified files
+
+- packages/backend/src/routes/items.ts
+- packages/web/src/app/globals.css
+- packages/web/src/app/layout.tsx
+- packages/web/src/components/custom-item-modal.tsx
+- packages/web/src/components/item-form.tsx
+- packages/web/src/components/shared.tsx
+- packages/web/src/components/transaction-form.tsx
+- packages/web/src/components/ui.tsx
+- packages/web/src/lib/services.ts
+- PROJECT_PROGRESS.md
+
+### Verification, pending tasks and known issues
+
+- npm run build passed for backend and web on 2026-12-15 after these edits. No browser/device acceptance tests, barcode-camera hardware tests, or timing benchmarks were run.
+- Save operations still require successful server and database responses. Background refresh removes avoidable waiting after success; real latency still depends on mobile connectivity, Railway and MongoDB response time. No sub-second save guarantee is claimed.
+- Disabling zoom can reduce accessibility for users who depend on pinch zoom; the browser’s own accessibility zoom settings remain the fallback.
+- Native date-picker popover appearance differs across Safari/Chrome/OS; CSS keeps the input control within its container, but a native calendar popup cannot be forcibly constrained by the page stylesheet.
+- Exact next steps: review this diff → verify layouts and date inputs on iPhone Safari and desktop → test a duplicate barcode scan and custom catalogue item on staging → measure save timings against staging → commit/push only after acceptance.

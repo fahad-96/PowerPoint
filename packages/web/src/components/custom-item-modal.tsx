@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { getErrorMessage } from '@/lib/errors';
 import { PackagePlus, Plus } from 'lucide-react';
 import { Alert, Button, Input, Modal, Select, Textarea } from './ui';
 import type { BillLine } from '@/lib/utils';
@@ -17,15 +18,16 @@ const emptyValues: CustomItemValues = {
 export function CustomItemModal({ open, onClose, onAdd, gstEnabled }: {
   open: boolean;
   onClose: () => void;
-  onAdd: (line: BillLine) => void;
+  onAdd: (line: BillLine) => void | Promise<void>;
   gstEnabled: boolean;
 }) {
   const [values, setValues] = useState<CustomItemValues>(emptyValues);
   const [error, setError] = useState('');
-  useEffect(() => { if (open) { setValues(emptyValues); setError(''); } }, [open]);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { if (open) { setValues(emptyValues); setError(''); setSaving(false); } }, [open]);
   const set = <K extends keyof CustomItemValues>(key: K, value: CustomItemValues[K]) => setValues((current) => ({ ...current, [key]: value }));
 
-  const submit = (event?: FormEvent) => {
+  const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     const name = values.name.trim();
     if (name.length < 2) { setError('Enter a descriptive item or service name (at least 2 characters).'); return; }
@@ -34,17 +36,17 @@ export function CustomItemModal({ open, onClose, onAdd, gstEnabled }: {
     if (!Number.isFinite(values.rate) || values.rate < 0) { setError('Rate cannot be negative.'); return; }
     if (!Number.isFinite(values.discount) || values.discount < 0 || values.discount > values.quantity * values.rate) { setError('Discount must be between zero and the line total.'); return; }
     const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    onAdd({
+    setSaving(true);
+    try { await onAdd({
       itemId: `custom-${id}`, custom: true, name, description: values.description.trim(),
       hsnCode: values.hsnCode, unit: values.unit, quantity: values.quantity, rate: values.rate,
       discount: values.discount, gstRate: values.gstRate, purchasePrice: 0,
-    });
-    onClose();
+    }); onClose(); } catch (saveError) { setError(getErrorMessage(saveError, 'Could not save this item to the catalogue.')); } finally { setSaving(false); }
   };
 
-  return <Modal open={open} onClose={onClose} title="Add a custom item" description="Create a one-off product, service, labour charge, or adjustment without changing inventory." size="lg" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="custom-item-form" leftIcon={<Plus className="h-4 w-4" />}>Add to sale</Button></>}>
+  return <Modal open={open} onClose={onClose} title="Add a custom item" description="Add a product or service line and save it to your item catalogue for future invoices." size="lg" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="custom-item-form" loading={saving} leftIcon={<Plus className="h-4 w-4" />}>Save item & add to sale</Button></>}>
     <form id="custom-item-form" onSubmit={submit} className="space-y-5">
-      <Alert variant="info" title="One-off line item">This item exists only on the current invoice. It will not reduce stock or create a catalogue record.</Alert>
+      <Alert variant="info" title="Catalogue item">This item will be saved with zero stock. Add stock later from Inventory if it is a physical product.</Alert>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Item / service name" required autoFocus placeholder="e.g. Installation and wiring labour" value={values.name} onChange={(event) => set('name', event.target.value)} containerClassName="sm:col-span-2" />
         <Textarea label="Description (optional)" placeholder="Specifications, service details, warranty…" value={values.description} onChange={(event) => set('description', event.target.value)} containerClassName="sm:col-span-2" />

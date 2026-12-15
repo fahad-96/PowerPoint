@@ -3,6 +3,7 @@
 import { BrandEmblem } from './brand-emblem';
 
 import { ReactNode, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Bell, CheckCircle2, ChevronRight, Info, RefreshCw, Search, Trash2, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -40,9 +41,12 @@ export function ConfirmDialog({ open, onClose, onConfirm, title = 'Are you sure?
 }
 export function Notifications() {
   const { notifications, dismissNotification } = useStore();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const icons = { success: CheckCircle2, error: XCircle, warning: AlertTriangle, info: Info };
   const colors = { success: 'text-emerald-500', error: 'text-red-500', warning: 'text-amber-500', info: 'text-blue-500' };
-  return <div aria-live="polite" className="toast-container pointer-events-none fixed right-4 top-4 z-[150] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"><AnimatePresence>{notifications.map((notification) => { const Icon = icons[notification.type]; return <motion.div key={notification.id} drag="y" dragSnapToOrigin dragElastic={{ top: .82, bottom: .08 }} onDragEnd={(_, info) => { if (info.offset.y < -42 || info.velocity.y < -480) dismissNotification(notification.id); }} whileDrag={{ scale: .98 }} initial={{ opacity: 0, x: 40, scale: .97 }} animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, y: -48, scale: .96, transition: { duration: .18 } }} className="pointer-events-auto flex touch-pan-x cursor-grab items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-2xl active:cursor-grabbing"><Icon className={cn('mt-0.5 h-5 w-5 shrink-0', colors[notification.type])} /><div className="min-w-0 flex-1"><p className="text-sm font-bold">{notification.title}</p>{notification.message && <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{notification.message}</p>}</div><button onClick={() => dismissNotification(notification.id)} className="text-[var(--muted)] hover:text-[var(--text)]" aria-label="Dismiss notification"><X className="h-4 w-4" /></button></motion.div>; })}</AnimatePresence></div>;
+  if (!mounted) return null;
+  return createPortal(<div aria-live="polite" className="toast-container pointer-events-none fixed right-4 top-4 z-[2147483000] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2" style={{ zIndex: 2147483000 }}><AnimatePresence>{notifications.map((notification) => { const Icon = icons[notification.type]; return <motion.div key={notification.id} drag="y" dragSnapToOrigin dragElastic={{ top: .82, bottom: .08 }} onDragEnd={(_, info) => { if (info.offset.y < -42 || info.velocity.y < -480) dismissNotification(notification.id); }} whileDrag={{ scale: .98 }} initial={{ opacity: 0, x: 40, scale: .97 }} animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, y: -48, scale: .96, transition: { duration: .18 } }} className="pointer-events-auto flex touch-pan-x cursor-grab items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-2xl active:cursor-grabbing"><Icon className={cn('mt-0.5 h-5 w-5 shrink-0', colors[notification.type])} /><div className="min-w-0 flex-1"><p className="text-sm font-bold">{notification.title}</p>{notification.message && <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{notification.message}</p>}</div><button onClick={() => dismissNotification(notification.id)} className="text-[var(--muted)] hover:text-[var(--text)]" aria-label="Dismiss notification"><X className="h-4 w-4" /></button></motion.div>; })}</AnimatePresence></div>, document.body);
 }
 export function QueryError({ error, onRetry, title = 'Couldn’t load this data' }: { error: unknown; onRetry?: () => void; title?: string }) {
   return <div className="flex flex-col items-center px-5 py-12 text-center"><XCircle className="mb-3 h-7 w-7 text-red-500" /><h3 className="font-bold">{title}</h3><p className="mt-2 max-w-md text-xs leading-5 text-[var(--muted)]">{getErrorMessage(error)}</p>{onRetry && <Button className="mt-4" variant="outline" size="sm" onClick={onRetry} leftIcon={<RefreshCw className="h-3.5 w-3.5" />}>Try again</Button>}</div>;
