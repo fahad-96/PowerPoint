@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
-import type { Payment, Sale, Shop } from './types';
+import type { Payment, Purchase, Sale, Shop } from './types';
 import { amountInWords, formatDate, formatNumber, round, transactionTotals } from './utils';
 import { API_URL } from './api';
 
@@ -303,9 +303,9 @@ export async function createInvoicePdf(sale: Sale, shop?: Shop | null): Promise<
     setFont(doc, 'normal', 8.2, ink); doc.text(row.value, right, rowY, { align: 'right' });
   });
   const grandY = summaryY + 14 + summaryRows.length * 16;
-  doc.setFillColor(23, 19, 10); doc.roundedRect(summaryX, grandY - 12, summaryWidth, 30, 9, 9, 'F');
-  setFont(doc, 'bold', 7.6, CREAM); doc.text('GRAND TOTAL', summaryX + 11, grandY + 7);
-  setFont(doc, 'bold', 11, CREAM); doc.text(`Rs. ${money(totals.grandTotal)}`, right - 11, grandY + 7, { align: 'right' });
+  doc.setFillColor(...GOLD); doc.roundedRect(summaryX, grandY - 12, summaryWidth, 30, 9, 9, 'F');
+  setFont(doc, 'bold', 7.6, INK); doc.text('GRAND TOTAL', summaryX + 11, grandY + 7);
+  setFont(doc, 'bold', 11, INK); doc.text(`Rs. ${money(totals.grandTotal)}`, right - 11, grandY + 7, { align: 'right' });
   const signatureY = grandY + 34;
   doc.setDrawColor(...rule); doc.setLineWidth(0.6); doc.line(summaryX + 30, signatureY, right, signatureY);
   setFont(doc, 'normal', 7.2, MUTED);
@@ -330,6 +330,34 @@ export async function createInvoicePdf(sale: Sale, shop?: Shop | null): Promise<
 export async function downloadInvoicePdf(sale: Sale, shop?: Shop | null) {
   const doc = await createInvoicePdf(sale, shop);
   doc.save(`${sale.invoiceNumber || 'tax-invoice'}.pdf`);
+}
+
+export async function createPurchasePdf(purchase: Purchase, shop?: Shop | null): Promise<jsPDF> {
+  const totals = transactionTotals(purchase);
+  return createTablePdf({
+    title: 'PURCHASE BILL',
+    subtitle: `${purchase.billNumber || purchase.supplierInvoiceNumber || 'Purchase'} · ${formatDate(purchase.invoiceDate)}`,
+    shop,
+    headers: ['DESCRIPTION', 'HSN', 'QTY', 'RATE', 'DISC.', 'GST', 'AMOUNT'],
+    rows: totals.lines.map((line) => [
+      `${line.name} (${line.unit})`, line.hsnCode || '—', formatNumber(line.quantity),
+      `Rs. ${money(line.rate)}`, `Rs. ${money(line.discount + line.allocatedDiscount)}`,
+      `Rs. ${money(line.tax)} (${formatNumber(line.gstRate)}%)`, `Rs. ${money(line.amount)}`,
+    ]),
+    summary: [
+      ['Supplier', text(purchase.supplier?.name, 'Supplier')],
+      ['Supplier invoice', text(purchase.supplierInvoiceNumber, purchase.billNumber)],
+      ['Taxable amount', `Rs. ${money(totals.taxableAmount)}`],
+      ['Total GST', `Rs. ${money(totals.totalGst)}`],
+      ['Grand total', `Rs. ${money(totals.grandTotal)}`],
+    ],
+    filename: purchase.billNumber || 'purchase-bill',
+  });
+}
+
+export async function downloadPurchasePdf(purchase: Purchase, shop?: Shop | null) {
+  const doc = await createPurchasePdf(purchase, shop);
+  downloadPdfDocument(doc, purchase.billNumber || 'purchase-bill');
 }
 
 export async function createPaymentReceiptPdf(payment: Payment, shop?: Shop | null): Promise<jsPDF> {
