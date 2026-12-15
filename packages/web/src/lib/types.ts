@@ -75,7 +75,7 @@ export interface Sale extends Entity {
   subTotal?: number; discount?: number; totalDiscount?: number; taxableAmount?: number;
   cgst?: number; sgst?: number; igst?: number; totalGst?: number; roundOff?: number;
   totalAmount: number; grandTotal?: number; paidAmount?: number; balanceAmount?: number;
-  notes?: string; payments?: Payment[]; createdBy?: User | string;
+  notes?: string; payments?: Payment[]; createdBy?: User | string; grossProfit?: number;
 }
 export interface Purchase extends Entity {
   billNumber: string; purchaseNumber?: string; supplierInvoiceNumber?: string; invoiceDate: string; dueDate?: string;

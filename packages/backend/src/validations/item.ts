@@ -21,7 +21,7 @@ export const itemCreateSchema = z.object({
   sellingPrice: nonNegativeMoney.default(0),
   wholesalePrice: nonNegativeMoney.default(0),
   mrp: nonNegativeMoney.optional().nullable(),
-  gstRate: nonNegativeMoney.max(100).default(18),
+  gstRate: nonNegativeMoney.max(100).default(0),
   stock: nonNegativeMoney.default(0),
   openingStock: nonNegativeMoney.optional(),
   lowStockThreshold: nonNegativeMoney.default(5),

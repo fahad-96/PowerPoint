@@ -15,6 +15,7 @@ import { idParams } from "../validations/common";
 
 export const itemRouter = Router();
 itemRouter.use(requireAuth, requireRole(...allRoles));
+const barcodeKey = (value: string) => value.trim().toLocaleLowerCase("en-US");
 
 itemRouter.get("/", validate({ query: itemQuerySchema }), asyncHandler(async (req, res) => {
   const { shopId } = getAuth(req);
@@ -74,7 +75,26 @@ itemRouter.post("/", requireRole(...managers), validate({ body: itemCreateSchema
     if (duplicate) throw new AppError("An item with this SKU already exists", 409, "SKU_EXISTS");
   }
   const { openingStock, ...fields } = input;
-  const item = await prisma.item.create({ data: { ...fields, shopId, stock: openingStock ?? input.stock } });
+  let item;
+  try {
+    item = await prisma.$transaction(async (tx) => {
+      if (input.barcode?.trim()) {
+        const barcode = input.barcode.trim();
+        const duplicate = await tx.item.findFirst({ where: { shopId, barcode: { equals: barcode, mode: "insensitive" } }, select: { id: true, name: true, barcode: true } });
+        if (duplicate) throw new AppError(`Barcode ${barcode} already belongs to “${duplicate.name}”`, 409, "BARCODE_EXISTS", { itemId: duplicate.id, itemName: duplicate.name, barcode: duplicate.barcode });
+      }
+      const created = await tx.item.create({ data: { ...fields, shopId, stock: openingStock ?? input.stock } });
+      if (input.barcode?.trim()) await tx.barcodeAssignment.create({ data: { shopId, itemId: created.id, barcodeKey: barcodeKey(input.barcode) } });
+      return created;
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && input.barcode?.trim()) {
+      const duplicate = await prisma.item.findFirst({ where: { shopId, barcode: { equals: input.barcode.trim(), mode: "insensitive" } }, select: { id: true, name: true, barcode: true } });
+      if (duplicate) throw new AppError(`Barcode ${input.barcode.trim()} already belongs to “${duplicate.name}”`, 409, "BARCODE_EXISTS", { itemId: duplicate.id, itemName: duplicate.name, barcode: duplicate.barcode });
+      throw new AppError("This barcode was assigned by another save. Search for the item and try again.", 409, "BARCODE_EXISTS");
+    }
+    throw error;
+  }
   sendSuccess(res, { item }, 201);
 }));
 
@@ -113,17 +133,35 @@ itemRouter.get("/:id", validate({ params: idParams }), asyncHandler(async (req, 
 async function updateItem(req: import("express").Request, res: import("express").Response) {
   const { shopId } = getAuth(req);
   const input = req.body as import("zod").infer<typeof itemUpdateSchema>;
-  const existing = await prisma.item.findFirst({ where: { id: String(req.params.id), shopId } });
-  if (!existing) throw new AppError("Item not found", 404, "ITEM_NOT_FOUND");
-  if (input.sku) {
-    const duplicate = await prisma.item.findFirst({ where: { shopId, sku: input.sku, id: { not: existing.id } }, select: { id: true } });
-    if (duplicate) throw new AppError("An item with this SKU already exists", 409, "SKU_EXISTS");
-  }
   const { openingStock, ...fields } = input;
-  const item = await prisma.item.update({
-    where: { id: existing.id },
-    data: { ...fields, ...(openingStock !== undefined ? { stock: openingStock } : {}) },
-  });
+  let item;
+  try {
+    item = await prisma.$transaction(async (tx) => {
+      const existing = await tx.item.findFirst({ where: { id: String(req.params.id), shopId } });
+      if (!existing) throw new AppError("Item not found", 404, "ITEM_NOT_FOUND");
+      if (input.sku) {
+        const duplicateSku = await tx.item.findFirst({ where: { shopId, sku: input.sku, id: { not: existing.id } }, select: { id: true } });
+        if (duplicateSku) throw new AppError("An item with this SKU already exists", 409, "SKU_EXISTS");
+      }
+      const nextBarcode = input.barcode?.trim() || "";
+      if (input.barcode !== undefined && nextBarcode) {
+        const barcode = nextBarcode;
+        const duplicate = await tx.item.findFirst({ where: { shopId, barcode: { equals: barcode, mode: "insensitive" }, id: { not: existing.id } }, select: { id: true, name: true, barcode: true } });
+        if (duplicate) throw new AppError(`Barcode ${barcode} already belongs to “${duplicate.name}”`, 409, "BARCODE_EXISTS", { itemId: duplicate.id, itemName: duplicate.name, barcode: duplicate.barcode });
+      }
+      if (input.barcode !== undefined) {
+        await tx.barcodeAssignment.deleteMany({ where: { shopId, itemId: existing.id } });
+        if (nextBarcode) await tx.barcodeAssignment.create({ data: { shopId, itemId: existing.id, barcodeKey: barcodeKey(nextBarcode) } });
+      }
+      return tx.item.update({ where: { id: existing.id }, data: { ...fields, ...(openingStock !== undefined ? { stock: openingStock } : {}) } });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && input.barcode?.trim()) {
+      const duplicate = await prisma.item.findFirst({ where: { shopId, barcode: { equals: input.barcode.trim(), mode: "insensitive" }, id: { not: String(req.params.id) } }, select: { id: true, name: true, barcode: true } });
+      if (duplicate) throw new AppError(`Barcode ${input.barcode.trim()} already belongs to “${duplicate.name}”`, 409, "BARCODE_EXISTS", { itemId: duplicate.id, itemName: duplicate.name, barcode: duplicate.barcode });
+    }
+    throw error;
+  }
   sendSuccess(res, { item });
 }
 itemRouter.put("/:id", requireRole(...managers), validate({ params: idParams, body: itemUpdateSchema }), asyncHandler(updateItem));

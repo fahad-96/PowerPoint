@@ -25,6 +25,7 @@ async function clearDemoShop(shopId: string): Promise<void> {
     await tx.sale.deleteMany({ where: { shopId } });
     await tx.purchase.deleteMany({ where: { shopId } });
     await tx.expense.deleteMany({ where: { shopId } });
+    await tx.barcodeAssignment.deleteMany({ where: { shopId } });
     await tx.item.deleteMany({ where: { shopId } });
     await tx.customer.deleteMany({ where: { shopId } });
     await tx.supplier.deleteMany({ where: { shopId } });
@@ -70,7 +71,7 @@ export async function seed(force = true): Promise<void> {
   await prisma.settings.create({
     data: {
       shopId: shop.id,
-      defaultGstRate: 18,
+      defaultGstRate: 0,
       roundOff: true,
       lowStockAlert: true,
       invoiceFooter: "Thank you for shopping with Power Point Electricals!",

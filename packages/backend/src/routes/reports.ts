@@ -16,7 +16,8 @@ function dates(req: import("express").Request): z.infer<typeof dateQuery> {
 
 reportRouter.get("/dashboard", validate({ query: dateQuery }), asyncHandler(async (req, res) => {
   const { startDate, endDate } = dates(req);
-  sendSuccess(res, await dashboardReport(getAuth(req).shopId, startDate, endDate));
+  const auth = getAuth(req);
+  sendSuccess(res, await dashboardReport(auth.shopId, startDate, endDate, auth.role === "OWNER"));
 }));
 reportRouter.get("/gstr1", validate({ query: dateQuery }), asyncHandler(async (req, res) => {
   const { startDate, endDate } = dates(req);

@@ -111,6 +111,7 @@ export async function importBackup(shopId: string, userId: string, backup: Backu
     await tx.sale.deleteMany({ where: { shopId } });
     await tx.purchase.deleteMany({ where: { shopId } });
     await tx.expense.deleteMany({ where: { shopId } });
+    await tx.barcodeAssignment.deleteMany({ where: { shopId } });
     await tx.item.deleteMany({ where: { shopId } });
     await tx.customer.deleteMany({ where: { shopId } });
     await tx.supplier.deleteMany({ where: { shopId } });
@@ -146,6 +147,12 @@ export async function importBackup(shopId: string, userId: string, backup: Backu
         isActive: item.isActive !== false, createdAt: date(item.createdAt), updatedAt: date(item.updatedAt),
       })),
     });
+    const barcodeAssignments = backup.items!.flatMap((item) => {
+      const barcode = typeof item.barcode === "string" ? item.barcode.trim() : "";
+      if (!barcode) return [];
+      return [{ shopId, itemId: mapped(itemIds, item.id, "item"), barcodeKey: barcode.toLocaleLowerCase("en-US") }];
+    });
+    if (barcodeAssignments.length) await tx.barcodeAssignment.createMany({ data: barcodeAssignments });
     if (customers.length) await tx.customer.createMany({
       data: customers.map((customer) => ({
         id: mapped(customerIds, customer.id, "customer"), shopId, name: String(customer.name), phone: customer.phone ?? null,
@@ -281,7 +288,7 @@ export async function importBackup(shopId: string, userId: string, backup: Backu
     const settings = backup.settings;
     await tx.settings.create({ data: {
       shopId,
-      currency: String(settings?.currency ?? "INR"), currencySymbol: String(settings?.currencySymbol ?? "₹"), defaultGstRate: decimal(settings?.defaultGstRate ?? 18),
+      currency: String(settings?.currency ?? "INR"), currencySymbol: String(settings?.currencySymbol ?? "₹"), defaultGstRate: decimal(settings?.defaultGstRate ?? 0),
       roundOff: settings?.roundOff !== false, lowStockAlert: settings?.lowStockAlert !== false, lowStockThreshold: decimal(settings?.lowStockThreshold ?? 5), invoiceFooter: settings?.invoiceFooter ?? null,
       termsAndConditions: settings?.termsAndConditions ?? null, autoBackup: settings?.autoBackup === true,
       backupFrequency: value(settings?.backupFrequency, ["DAILY", "WEEKLY", "MONTHLY", "MANUAL"] as const, "WEEKLY"), financialYearStart: Number(settings?.financialYearStart ?? 4),

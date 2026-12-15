@@ -11,7 +11,7 @@ interface CustomItemValues {
 }
 
 const emptyValues: CustomItemValues = {
-  name: '', description: '', hsnCode: '', unit: 'PCS', quantity: 1, rate: 0, discount: 0, gstRate: 18,
+  name: '', description: '', hsnCode: '', unit: 'PCS', quantity: 1, rate: 0, discount: 0, gstRate: 0,
 };
 
 export function CustomItemModal({ open, onClose, onAdd, gstEnabled }: {

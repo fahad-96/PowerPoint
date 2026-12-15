@@ -98,30 +98,36 @@ function dailyRevenueSeries(sales: RevenueSeriesSale[]) {
   }));
 }
 
-export async function dashboardReport(shopId: string, startDate?: Date, endDate?: Date) {
+export async function dashboardReport(shopId: string, startDate?: Date, endDate?: Date, canSeeBillProfit = false) {
+  const periodStart = startDate ?? startOfMonth();
+  const periodEnd = endDate ?? new Date();
   const [{ totals, sales }, purchases, expenses, items, customers, suppliers, recentSales, recentPurchases, todayPurchases, today, month] = await Promise.all([
-    dashboardSalesFinancials(shopId, startDate, endDate),
-    prisma.purchase.findMany({ where: { shopId, status: "COMPLETED", ...(dateRange(startDate, endDate) ? { billDate: dateRange(startDate, endDate) } : {}) }, select: { grandTotal: true, balanceAmount: true, totalGst: true } }),
-    prisma.expense.findMany({ where: { shopId, ...(dateRange(startDate, endDate) ? { expenseDate: dateRange(startDate, endDate) } : {}) }, select: { amount: true } }),
-    prisma.item.findMany({ where: { shopId, isActive: true } }),
+    dashboardSalesFinancials(shopId, periodStart, periodEnd),
+    prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: dateRange(periodStart, periodEnd) }, _count: true, _sum: { grandTotal: true, balanceAmount: true } }),
+    prisma.expense.aggregate({ where: { shopId, expenseDate: dateRange(periodStart, periodEnd) }, _count: true, _sum: { amount: true } }),
+    prisma.item.findMany({ where: { shopId, isActive: true }, select: { id: true, name: true, sku: true, hsnCode: true, unit: true, stock: true, lowStockThreshold: true, purchasePrice: true } }),
     prisma.customer.aggregate({ where: { shopId }, _count: true, _sum: { balance: true } }),
     prisma.supplier.aggregate({ where: { shopId }, _count: true, _sum: { balance: true } }),
-    prisma.sale.findMany({ where: { shopId }, include: { customer: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
+    prisma.sale.findMany({ where: { shopId }, include: { customer: { select: { id: true, name: true } }, items: { select: { taxableAmount: true, purchasePrice: true, quantity: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
     prisma.purchase.findMany({ where: { shopId }, include: { supplier: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
     prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
     prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
     prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfMonth(), lte: new Date() } }, _sum: { grandTotal: true } }),
   ]);
-  const purchaseTotal = purchases.reduce((sum, purchase) => sum.plus(purchase.grandTotal), new Decimal(0));
-  const expenseTotal = expenses.reduce((sum, expense) => sum.plus(expense.amount), new Decimal(0));
+  const purchaseTotal = decimal(purchases._sum.grandTotal ?? 0);
+  const expenseTotal = decimal(expenses._sum.amount ?? 0);
   const grossProfit = totals.taxableAmount.minus(totals.cogs);
+  const visibleRecentSales = recentSales.map(({ items: saleItems, ...sale }) => ({
+    ...sale,
+    ...(canSeeBillProfit ? { grossProfit: money(saleItems.reduce((sum, line) => sum.plus(decimal(line.taxableAmount).minus(decimal(line.purchasePrice).times(line.quantity))), new Decimal(0))) } : {}),
+  }));
   const lowStockItems = items.filter((item) => decimal(item.stock).lte(item.lowStockThreshold)).sort((a, b) => decimal(a.stock).minus(b.stock).toNumber());
   return {
-    period: { startDate: startDate ?? null, endDate: endDate ?? null },
+    period: { startDate: periodStart, endDate: periodEnd },
     sales: roundedTotals(totals),
     revenueSeries: dailyRevenueSeries(sales),
-    purchases: { count: purchases.length, total: money(purchaseTotal), outstanding: money(purchases.reduce((sum, purchase) => sum.plus(purchase.balanceAmount), new Decimal(0))) },
-    expenses: { count: expenses.length, total: money(expenseTotal) },
+    purchases: { count: purchases._count, total: money(purchaseTotal), outstanding: money(purchases._sum.balanceAmount ?? 0) },
+    expenses: { count: expenses._count, total: money(expenseTotal) },
     profit: { gross: money(grossProfit), net: money(grossProfit.minus(expenseTotal)) },
     todaySales: money(today._sum.grandTotal ?? 0),
     todayPurchases: money(todayPurchases._sum.grandTotal ?? 0),
@@ -137,7 +143,7 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
       lowStockCount: lowStockItems.length,
     },
     lowStockItems: lowStockItems.slice(0, 10),
-    recentSales,
+    recentSales: visibleRecentSales,
     recentPurchases,
   };
 }

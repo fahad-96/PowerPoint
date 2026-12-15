@@ -12,6 +12,10 @@ export const api = axios.create({
 });
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (csrfToken && ['post', 'put', 'patch', 'delete'].includes((config.method || 'get').toLowerCase())) config.headers['X-CSRF-Token'] = csrfToken;
+  if (typeof Intl !== 'undefined') {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (timeZone) config.headers['X-Client-Timezone'] = timeZone;
+  }
   return config;
 });
 api.interceptors.response.use((response: AxiosResponse) => {

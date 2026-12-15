@@ -87,7 +87,16 @@ function existingLines(sale: Prisma.SaleGetPayload<{ include: typeof saleInclude
 
 async function createSaleRecord(tx: Tx, shopId: string, userId: string, input: SaleInput) {
     const status = input.status ?? "COMPLETED";
-    const customer = await validateCustomer(tx, shopId, input.customerId);
+    let customer = await validateCustomer(tx, shopId, input.customerId);
+    if (!customer && !input.customerId && input.customerName?.trim()) {
+      const name = input.customerName.trim();
+      const phone = input.customerPhone?.trim() || null;
+      customer = phone
+        ? await tx.customer.findFirst({ where: { shopId, phone } })
+        : await tx.customer.findFirst({ where: { shopId, name: { equals: name, mode: "insensitive" } } });
+      if (!customer) customer = await tx.customer.create({ data: { shopId, name, phone } });
+    }
+    const customerId = customer?.id ?? input.customerId ?? null;
     const itemRecords = await loadInvoiceItems(tx, shopId, input.items);
     const totals = calculateInvoice(input.items, itemRecords, input.gstType, input.discount, await shouldRoundOff(tx, shopId));
     const { paidAmount, balanceAmount } = status === "DRAFT"
@@ -99,9 +108,9 @@ async function createSaleRecord(tx: Tx, shopId: string, userId: string, input: S
     const sale = await tx.sale.create({
       data: {
         shopId,
-        customerId: input.customerId ?? null,
-        customerName: input.customerId ? null : input.customerName ?? null,
-        customerPhone: input.customerId ? null : input.customerPhone ?? null,
+        customerId,
+        customerName: customerId ? null : input.customerName ?? null,
+        customerPhone: customerId ? null : input.customerPhone ?? null,
         createdById: userId,
         invoiceNumber: document.number,
         invoiceSequence: document.sequence,
@@ -131,7 +140,7 @@ async function createSaleRecord(tx: Tx, shopId: string, userId: string, input: S
           createdById: userId,
           partyType: "CUSTOMER",
           direction: "RECEIPT",
-          customerId: input.customerId,
+          customerId,
           saleId: sale.id,
           amount: paidAmount,
           paymentDate: input.invoiceDate,

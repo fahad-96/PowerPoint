@@ -233,7 +233,7 @@ model Item {
   sellingPrice     Float        @default(0)
   wholesalePrice   Float        @default(0)
   mrp              Float?
-  gstRate          Float        @default(18)
+  gstRate          Float        @default(0)
   stock            Float        @default(0)
   lowStockThreshold Float       @default(5)
   isActive         Boolean        @default(true)
@@ -252,6 +252,19 @@ model Item {
   @@index([shopId, category])
   @@index([shopId, stock])
   @@index([shopId, isActive])
+}
+
+/// Unique per-shop barcode reservation. barcodeKey is trimmed and lowercased
+/// by the API so case differences cannot create duplicate catalog items.
+model BarcodeAssignment {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId     String   @db.ObjectId
+  itemId     String   @db.ObjectId
+  barcodeKey String
+  createdAt  DateTime @default(now())
+
+  @@unique([shopId, barcodeKey])
+  @@index([shopId, itemId])
 }
 
 model Customer {
@@ -526,7 +539,7 @@ model Settings {
   shopId              String          @unique @db.ObjectId
   currency            String          @default("INR")
   currencySymbol      String          @default("₹")
-  defaultGstRate      Float         @default(18)
+  defaultGstRate      Float         @default(0)
   roundOff            Boolean         @default(true)
   lowStockAlert       Boolean         @default(true)
   lowStockThreshold   Float           @default(5)

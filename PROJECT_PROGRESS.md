@@ -411,3 +411,53 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - Actual iPhone Safari and Android device rendering, safe-area fit, menu scrolling, barcode camera framing, and route timing still need hands-on verification. This workspace session cannot simulate those physical devices or guarantee upstream Railway/database response speed.
 - No deployment or Git push was performed.
 - Exact next steps: review the diff → verify on a phone and desktop → commit and push → confirm Railway/Vercel deployments → compare navigation and API timings after deployment.
+
+## Data entry, overlays, security review and capacity checkpoint — 2026-12-15
+
+### Completed
+
+- Constrained date, date-time and time inputs to their parent width, including Safari’s native date value and picker indicator, to stop date controls overflowing cards and dialogs.
+- Raised modal, dropdown and notification layers above the fixed mobile navigation and app trays. The dashboard top tray now uses an opaque theme surface rather than blurring its own text and controls.
+- Normalized API errors to show stable error names/codes (including validation, authorization, conflict and server failures) alongside the readable message.
+- Set GST defaults for new items, custom items, shop settings, backups and seed settings to 0%. HSN lookup now only suggests a rate; it does not silently apply tax. The GST switch is available for both sales and purchases and totals stay at zero until enabled.
+- Custom customers entered during a sale are now found by phone or case-insensitive name, or created in the same transaction, then linked to the invoice and customer ledger.
+- Added shop-scoped duplicate-barcode checks that return the existing item details, plus an “Open existing item” action. Added an additive `BarcodeAssignment` model with a unique `(shopId, barcodeKey)` constraint, normalized case-insensitive keys, and transactional reservation writes to prevent concurrent duplicate creation. Backup restore and seed cleanup include this reservation collection.
+- Added a role-limited “Edit stock only” action for inventory, separate from price and item-detail editing.
+- Made dashboard stat cards links to the related records/reports and added per-invoice gross profit to recent sales for OWNER accounts only. The dashboard report now limits financial history to the reporting month and uses database aggregates for purchase/expense totals; item reads select only fields needed by the dashboard.
+- Session records now display a friendly browser/device description and the client time zone. The time zone is explicitly only display metadata; the app does not claim physical location.
+- Inspected changed authorization and tenant-scoping paths. Dashboard profit is returned only when the authenticated role is OWNER, and barcode queries are scoped to the authenticated shop. This was a focused code review, not a penetration test.
+
+### Modified files
+
+- `packages/backend/prisma/schema.prisma`
+- `packages/backend/src/app.ts`
+- `packages/backend/src/routes/items.ts`
+- `packages/backend/src/routes/reports.ts`
+- `packages/backend/src/seed.ts`
+- `packages/backend/src/services/backup.ts`
+- `packages/backend/src/services/reports.ts`
+- `packages/backend/src/services/sales.ts`
+- `packages/backend/src/services/sessions.ts`
+- `packages/backend/src/validations/item.ts`
+- `packages/web/src/app/(dashboard)/dashboard/page.tsx`
+- `packages/web/src/app/(dashboard)/items/page.tsx`
+- `packages/web/src/app/(dashboard)/sessions/page.tsx`
+- `packages/web/src/app/(dashboard)/settings/page.tsx`
+- `packages/web/src/app/globals.css`
+- `packages/web/src/components/custom-item-modal.tsx`
+- `packages/web/src/components/item-form.tsx`
+- `packages/web/src/components/transaction-form.tsx`
+- `packages/web/src/components/ui.tsx`
+- `packages/web/src/lib/api.ts`
+- `packages/web/src/lib/errors.ts`
+- `packages/web/src/lib/types.ts`
+
+### Verification, pending tasks and known issues
+
+- `npm run build` passed for backend and web on 2026-12-15. `git diff --check` passed; Git only printed expected LF-to-CRLF notices for this Windows checkout. No feature-level automated tests or production database writes were run.
+- **Required before deployment:** apply the additive Prisma schema change so MongoDB creates the `BarcodeAssignment` collection and unique index. Production currently logs `PRISMA_DB_PUSH_ON_START is disabled`; do not enable automatic schema pushes blindly. Use the project’s reviewed release/migration step first. Existing items are checked during normal create/update, but duplicates already present in the collection need a data cleanup/backfill before relying on reservation enforcement for those records.
+- Physical location cannot be derived from a time zone. Showing real locations needs an explicit location permission or a chosen Geo-IP provider; neither is added here.
+- Security review covered the changed code only. It is not a guarantee that the entire application cannot be hacked; remaining security work requires a complete endpoint audit, dependency review and authorized security testing.
+- **10,000 simultaneous users is not verified or promised.** A production-ready capacity claim needs load tests against a separate environment, Railway resource/replica capacity, MongoDB Atlas tier and connection limits, observability, and likely distributed caching/rate-limit/session infrastructure. No load test was run against production.
+- Not pushed or deployed. Device-specific date layout, navigation overlay behavior, saved-customer flows, barcode races, role visibility and live performance still need hands-on acceptance checks in a staging deployment.
+- Exact next steps: review the diff → apply the reviewed additive MongoDB schema/index update on staging and backfill existing barcode reservations after checking for duplicate barcodes → run feature and security tests on staging → load-test a separate environment toward 10,000 simultaneous users and tune hosting/Atlas resources → inspect staging on iPhone Safari and desktop → commit/push and deploy only after the schema and acceptance checks pass.
