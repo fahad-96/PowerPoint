@@ -79,7 +79,7 @@ export default function TradeAnalyticsPage() {
         <Card className="overflow-hidden"><CardHeader>{partyLabel} totals</CardHeader>{data?.parties.length ? <Table columns={partyColumns} data={data.parties} keyExtractor={(row) => `${row.name}-${row.documents}-${row.value}`} loading={query.isLoading} minWidth={560} /> : <EmptyState compact title={`No ${tab} in this period`} description="Completed documents will appear here when recorded." />}</Card>
         <Card className="overflow-hidden"><CardHeader>Top items</CardHeader>{data?.items.length ? <Table columns={itemColumns} data={data.items} keyExtractor={(row) => `${row.name}-${row.quantity}-${row.value}`} loading={query.isLoading} minWidth={420} /> : <EmptyState compact title="No item totals" description="Item-level totals from completed documents will appear here." />}</Card>
       </div>
-      {query.data?.basis && <p className="mt-3 text-xs text-[var(--muted)]">{query.data.basis}</p>}
+      {query.data?.basis && <p className="mt-3 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{query.data.basis}</p>}
     </>}
   </>;
 }

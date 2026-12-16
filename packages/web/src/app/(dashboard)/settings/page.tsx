@@ -51,7 +51,7 @@ function ImageUploadField({ label, value, fallback, onChange }: { label: string;
   const inputRef = useRef<HTMLInputElement>(null);
   const notify = useStore((state) => state.notify);
   const [busy, setBusy] = useState(false);
-  return <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-raised/25 p-3">
+  return <div className="flex flex-wrap items-center gap-4 rounded-xl border border-light-on-surface/10 dark:border-dark-on-surface/10 bg-light-surface-container-low/40 dark:bg-dark-surface-container-low/40 p-3">
     <input ref={inputRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -60,12 +60,12 @@ function ImageUploadField({ label, value, fallback, onChange }: { label: string;
       catch (error) { notify({ title: `Could not upload ${label.toLowerCase()}`, message: error instanceof Error ? error.message : 'Choose another image.', type: 'error' }); }
       finally { setBusy(false); event.target.value = ''; }
     }} />
-    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-white p-1">
-      {value || fallback ? <img src={value || fallback} alt={`${label} preview`} className="h-full w-full object-contain" /> : <span className="text-center text-[9px] text-[var(--muted)]">No image</span>}
+    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-light-on-surface/10 dark:border-dark-on-surface/10 bg-white p-1">
+      {value || fallback ? <img src={value || fallback} alt={`${label} preview`} className="h-full w-full object-contain" /> : <span className="text-center text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">No image</span>}
     </div>
     <div className="min-w-[180px] flex-1">
-      <p className="text-xs font-semibold text-[var(--text)]">{label}</p>
-      <p className="mt-1 text-[10px] leading-4 text-[var(--muted)]">PNG or JPEG; saved with the shop and printed on invoices.</p>
+      <p className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">{label}</p>
+      <p className="mt-1 text-[10px] leading-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">PNG or JPEG; saved with the shop and printed on invoices.</p>
       <div className="mt-2 flex gap-2">
         <Button type="button" size="sm" variant="secondary" loading={busy} onClick={() => inputRef.current?.click()} leftIcon={<Upload className="h-3.5 w-3.5" />}>Upload image</Button>
         {value && <Button type="button" size="sm" variant="ghost" onClick={() => onChange('')}>Remove</Button>}
@@ -89,12 +89,12 @@ function SettingsContent() {
   const exportMutation = useMutation({ mutationFn: backupService.export, onSuccess: (blob) => { downloadBlob(blob, `power-point-electricals-backup-${new Date().toISOString().slice(0, 10)}.json`); notify({ title: 'Backup downloaded', message: 'Store this file securely. It contains sensitive business data.', type: 'success' }); }, onError: (error) => notify({ title: 'Backup export failed', message: getErrorMessage(error), type: 'error' }) });
   const importMutation = useMutation({ mutationFn: (file: File) => backupService.import(file), onSuccess: (result) => { notify({ title: 'Backup imported', message: result.message || 'Your business data has been restored.', type: 'success' }); setImportFile(null); if (fileRef.current) fileRef.current.value = ''; queryClient.invalidateQueries(); }, onError: (error) => notify({ title: 'Backup import failed', message: getErrorMessage(error), type: 'error' }) });
   const userColumns: TableColumn<User>[] = [
-    { key: 'user', header: 'Team member', cell: (user) => <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-gradient text-[10px] font-bold text-[#211804]">{initials(user.name)}</div><div><p className="font-semibold">{user.name}{getId(user) === getId(currentUser) && <span className="ml-2 text-[9px] text-gold">You</span>}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{user.email}</p></div></div> },
+    { key: 'user', header: 'Team member', cell: (user) => <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-light-primary dark:bg-dark-primary text-[10px] font-bold text-light-on-primary dark:text-dark-on-primary shadow-sm">{initials(user.name)}</div><div><p className="font-semibold">{user.name}{getId(user) === getId(currentUser) && <span className="ml-2 text-[10px] text-light-primary dark:text-dark-primary">You</span>}</p><p className="mt-1 text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{user.email}</p></div></div> },
     { key: 'role', header: 'Role', cell: (user) => <Badge variant={user.role === 'ADMIN' ? 'primary' : 'default'}>{titleCase(user.role)}</Badge> },
     { key: 'phone', header: 'Phone', cell: (user) => user.phone || '—' },
     { key: 'last', header: 'Last login', cell: (user) => formatDateTime(user.lastLoginAt) },
     { key: 'status', header: 'Status', cell: (user) => <StatusBadge status={user.status} /> },
-    { key: 'actions', header: '', cell: (user) => <DropdownMenu trigger={<span className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gold/10"><MoreHorizontal className="h-4 w-4" /></span>} items={[{ label: 'Edit user & permissions', icon: <Edit3 className="h-4 w-4" />, onClick: () => { setSelectedUser(user); setUserFormOpen(true); } }, { label: 'Remove user', icon: <Trash2 className="h-4 w-4" />, onClick: () => setDeleteUser(user), danger: true, disabled: getId(user) === getId(currentUser) }]} /> },
+    { key: 'actions', header: '', cell: (user) => <DropdownMenu trigger={<span className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-light-primary/10 dark:hover:bg-dark-primary/15"><MoreHorizontal className="h-4 w-4" /></span>} items={[{ label: 'Edit user & permissions', icon: <Edit3 className="h-4 w-4" />, onClick: () => { setSelectedUser(user); setUserFormOpen(true); } }, { label: 'Remove user', icon: <Trash2 className="h-4 w-4" />, onClick: () => setDeleteUser(user), danger: true, disabled: getId(user) === getId(currentUser) }]} /> },
   ];
   return <><PageHeader eyebrow="Workspace administration" title="Settings" description="Manage your business identity, invoice preferences, team access and data backups." />
     <Tabs className="mb-5 w-fit" value={tab} onChange={setTab} items={[{ value: 'shop', label: 'Shop Details', icon: <Building2 className="h-3.5 w-3.5" /> }, { value: 'users', label: 'Users', icon: <Users className="h-3.5 w-3.5" /> }, { value: 'tax', label: 'Tax & Invoice', icon: <FileCog className="h-3.5 w-3.5" /> }, { value: 'appearance', label: 'Appearance', icon: <Palette className="h-3.5 w-3.5" /> }, { value: 'backup', label: 'Backup', icon: <DatabaseBackup className="h-3.5 w-3.5" /> }]} />

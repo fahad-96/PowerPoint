@@ -58,7 +58,7 @@ export function CustomItemModal({ open, onClose, onAdd, gstEnabled }: {
         <Select label="GST rate" value={values.gstRate} disabled={!gstEnabled} onChange={(event) => set('gstRate', Number(event.target.value))} options={[0, 0.25, 3, 5, 12, 18, 28].map((rate) => ({ value: rate, label: `${rate}% GST` }))} hint={!gstEnabled ? 'GST is disabled for this sale.' : 'You can change this per line after adding.'} />
       </div>
       {error && <Alert variant="danger" onClose={() => setError('')}>{error}</Alert>}
-      <div className="flex items-center gap-2 text-xs text-[var(--muted)]"><PackagePlus className="h-4 w-4 text-gold" />You can edit quantity, rate, discount, and GST or remove the item from the sale at any time.</div>
+      <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant"><PackagePlus className="h-4 w-4 text-light-primary dark:text-dark-primary" />You can edit quantity, rate, discount, and GST or remove the item from the sale at any time.</div>
     </form>
   </Modal>;
 }

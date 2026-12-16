@@ -26,10 +26,10 @@ export default function StockMovementsPage() {
   const entries = useMemo(() => [...(query.data?.entries ?? [])].sort((a, b) => sortBy === 'date-asc' ? new Date(a.date).getTime() - new Date(b.date).getTime() : sortBy === 'item' ? a.itemName.localeCompare(b.itemName) : sortBy === 'quantity' ? b.quantity - a.quantity : new Date(b.date).getTime() - new Date(a.date).getTime()), [query.data?.entries, sortBy]);
   const columns = useMemo<TableColumn<StockMovementEntry>[]>(() => [
     { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (row) => formatDate(row.date) },
-    { key: 'item', header: 'Item', cell: (row) => <div><p className="font-semibold">{row.itemName}</p><p className="mt-1 font-mono text-[9px] text-[var(--muted)]">{row.sku || row.barcode || 'No SKU'}</p></div> },
-    { key: 'source', header: 'Movement', cell: (row) => <span className="rounded-lg border border-line px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{row.source}</span> },
+    { key: 'item', header: 'Item', cell: (row) => <div><p className="font-semibold">{row.itemName}</p><p className="mt-1 font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{row.sku || row.barcode || 'No SKU'}</p></div> },
+    { key: 'source', header: 'Movement', cell: (row) => <span className="rounded-lg border border-light-on-surface/15 dark:border-dark-on-surface/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{row.source}</span> },
     { key: 'reference', header: 'Reference', className: 'font-mono text-xs', cell: (row) => row.reference },
-    { key: 'quantity', header: 'Quantity', headerClassName: 'text-right', className: 'text-right font-mono font-semibold', cell: (row) => <span className={row.direction === 'IN' ? 'text-emerald-500' : 'text-rose-500'}>{row.direction === 'IN' ? '+' : '−'}{formatNumber(row.quantity)} {row.unit}</span> },
+    { key: 'quantity', header: 'Quantity', headerClassName: 'text-right', className: 'text-right font-mono font-semibold', cell: (row) => <span className={row.direction === 'IN' ? 'text-success' : 'text-light-error dark:text-dark-error'}>{row.direction === 'IN' ? '+' : '−'}{formatNumber(row.quantity)} {row.unit}</span> },
   ], []);
   const exportCsv = () => {
     const rows = [['Date', 'Item', 'SKU', 'Movement', 'Reference', 'Party', 'Direction', 'Quantity', 'Unit'], ...entries.map((row) => [row.date, row.itemName, row.sku || '', row.source, row.reference, row.party, row.direction, row.quantity, row.unit])];
@@ -57,8 +57,8 @@ export default function StockMovementsPage() {
         <StatCard title="Net movement" value={formatNumber(query.data?.totals.netMovement)} icon={<ArrowLeftRight className="h-5 w-5" />} loading={query.isLoading} />
         <StatCard title="Movement lines" value={formatNumber(query.data?.totals.count)} icon={<Search className="h-5 w-5" />} loading={query.isLoading} />
       </div>
-      <Card className="overflow-hidden"><CardHeader><p className="text-xs text-[var(--muted)]">{from} – {to}</p></CardHeader>{entries.length ? <Table columns={columns} data={entries} keyExtractor={(row) => row.id} loading={query.isLoading} minWidth={760} /> : <EmptyState compact title="No stock movements" description="Completed purchases and sales for the selected period will appear here." />}</Card>
-      {query.data?.basis && <p className="mt-3 text-xs text-[var(--muted)]">{query.data.basis}</p>}
+      <Card className="overflow-hidden"><CardHeader><p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{from} – {to}</p></CardHeader>{entries.length ? <Table columns={columns} data={entries} keyExtractor={(row) => row.id} loading={query.isLoading} minWidth={760} /> : <EmptyState compact title="No stock movements" description="Completed purchases and sales for the selected period will appear here." />}</Card>
+      {query.data?.basis && <p className="mt-3 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{query.data.basis}</p>}
     </>}
   </>;
 }

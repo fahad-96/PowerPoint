@@ -24,8 +24,8 @@ export default function DayBookPage() {
   const totals = query.data?.totals ?? {};
   const columns = useMemo<TableColumn<DayBookEntry>[]>(() => [
     { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (row) => formatDate(row.date) },
-    { key: 'type', header: 'Entry', cell: (row) => <span className="rounded-lg border border-line px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{title(row.type)}</span> },
-    { key: 'party', header: 'Particulars', cell: (row) => <div><p className="font-semibold">{row.party}</p><p className="mt-1 font-mono text-[9px] text-[var(--muted)]">{row.reference || 'No reference'}{row.paymentMode ? ` · ${title(row.paymentMode)}` : ''}</p></div> },
+    { key: 'type', header: 'Entry', cell: (row) => <span className="rounded-lg border border-light-on-surface/15 dark:border-dark-on-surface/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{title(row.type)}</span> },
+    { key: 'party', header: 'Particulars', cell: (row) => <div><p className="font-semibold">{row.party}</p><p className="mt-1 font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{row.reference || 'No reference'}{row.paymentMode ? ` · ${title(row.paymentMode)}` : ''}</p></div> },
     { key: 'amount', header: 'Amount', headerClassName: 'text-right', className: 'text-right font-mono font-semibold', cell: (row) => formatCurrency(row.amount) },
   ], []);
   const exportCsv = () => {
@@ -59,8 +59,8 @@ export default function DayBookPage() {
         <StatCard title="Expenses" value={formatCurrency(totals.expenses)} icon={<ReceiptText className="h-5 w-5" />} accent="red" loading={query.isLoading} />
         <StatCard title="Entries" value={formatNumber(entries.length)} icon={<BookOpenCheck className="h-5 w-5" />} loading={query.isLoading} />
       </div>
-      <Card className="overflow-hidden"><CardHeader><p className="text-xs text-[var(--muted)]">{from} – {to}</p></CardHeader>{entries.length ? <Table columns={columns} data={entries} keyExtractor={(row) => `${row.type}-${row.id}`} loading={query.isLoading} minWidth={700} /> : <EmptyState compact title="No entries in this period" description="Completed invoices, bills, and recorded finance events will appear here." />}</Card>
-      {query.data?.basis && <p className="mt-3 text-xs text-[var(--muted)]">{query.data.basis}</p>}
+      <Card className="overflow-hidden"><CardHeader><p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{from} – {to}</p></CardHeader>{entries.length ? <Table columns={columns} data={entries} keyExtractor={(row) => `${row.type}-${row.id}`} loading={query.isLoading} minWidth={700} /> : <EmptyState compact title="No entries in this period" description="Completed invoices, bills, and recorded finance events will appear here." />}</Card>
+      {query.data?.basis && <p className="mt-3 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{query.data.basis}</p>}
     </>}
   </>;
 }

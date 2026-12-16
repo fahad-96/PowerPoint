@@ -22,7 +22,7 @@ export default function StockValuationPage() {
   const query = useQuery({ queryKey: ['reports', 'stock-valuation', debouncedSearch], queryFn: () => reportService.stockValuation(debouncedSearch) });
   const items = useMemo(() => [...(query.data?.items ?? [])].sort((a, b) => sortBy === 'stock-high' ? b.closingStock - a.closingStock : sortBy === 'stock-low' ? a.closingStock - b.closingStock : sortBy === 'value-high' ? b.stockValue - a.stockValue : a.item.name.localeCompare(b.item.name)), [query.data?.items, sortBy]);
   const columns: TableColumn<StockReportRow>[] = useMemo(() => [
-    { key: 'item', header: 'Item', cell: (row) => <div><p className="font-semibold">{row.item.name}</p><p className="mt-1 font-mono text-[9px] text-[var(--muted)]">{row.item.sku || row.item.hsnCode || 'No SKU'}</p></div> },
+    { key: 'item', header: 'Item', cell: (row) => <div><p className="font-semibold">{row.item.name}</p><p className="mt-1 font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{row.item.sku || row.item.hsnCode || 'No SKU'}</p></div> },
     { key: 'stock', header: 'Closing stock', headerClassName: 'text-right', className: 'text-right font-mono', cell: (row) => `${formatNumber(row.closingStock)} ${row.item.unit}` },
     { key: 'cost', header: 'Purchase rate', headerClassName: 'text-right', className: 'text-right font-mono', cell: (row) => formatCurrency(row.item.purchasePrice) },
     { key: 'value', header: 'Stock at cost', headerClassName: 'text-right', className: 'text-right font-mono font-semibold', cell: (row) => formatCurrency(row.stockValue) },
@@ -60,7 +60,7 @@ export default function StockValuationPage() {
         <StatCard title="Low stock items" value={formatNumber(query.data?.lowStockCount)} icon={<PackageSearch className="h-5 w-5" />} accent="red" loading={query.isLoading} />
       </div>
       <Card className="overflow-hidden"><CardHeader><div className="flex w-full min-w-0 items-center gap-2"><SearchInput value={search} onChange={setSearch} placeholder="Search item, SKU, HSN or barcode…" className="min-w-0 flex-1 sm:w-80" /><FilterPopover activeCount={Number(sortBy !== 'name')}><Select value={sortBy} onChange={(event) => setSortBy(event.target.value)} options={[{ value: 'name', label: 'Name A–Z' }, { value: 'stock-high', label: 'Most stock' }, { value: 'stock-low', label: 'Least stock' }, { value: 'value-high', label: 'Highest value' }]} /></FilterPopover></div></CardHeader><Table columns={columns} data={items} keyExtractor={(row) => row.item.id} loading={query.isLoading} minWidth={880} empty={<EmptyState compact title="No inventory items" description="Items and their current valuation will appear here." />} /></Card>
-      <p className="mt-3 text-xs text-[var(--muted)]">Valuation uses each item’s current stock quantity and stored purchase price. It does not include batch costs, landed costs, or historical price changes.</p>
+      <p className="mt-3 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Valuation uses each item’s current stock quantity and stored purchase price. It does not include batch costs, landed costs, or historical price changes.</p>
     </>}
   </>;
 }

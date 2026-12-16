@@ -42,19 +42,19 @@ export default function MorePage() {
     <PageHeader title="More" description="Business tools, records and account settings." />
     <div className="mx-auto max-w-4xl space-y-5">
       <Card><CardContent className="flex items-center gap-3 p-4 sm:p-5">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold-soft text-sm font-bold text-gold">{initials(user?.name)}</span>
-        <div className="min-w-0 flex-1"><p className="truncate font-semibold text-[var(--text-primary)]">{user?.name || 'Shop user'}</p><p className="mt-0.5 truncate text-xs text-[var(--muted)]">{shop?.name || 'Business profile'} · {user?.role || 'User'}</p></div>
-        <Link href="/settings?tab=users" aria-label="Open profile settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--muted)] transition hover:bg-raised hover:text-[var(--text-primary)]"><UserRound className="h-4 w-4" /></Link>
-        <Link href="/settings" aria-label="Open business settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--muted)] transition hover:bg-raised hover:text-[var(--text-primary)]"><Settings className="h-4 w-4" /></Link>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-light-primary/10 dark:bg-dark-primary/15 text-sm font-bold text-light-primary dark:text-dark-primary">{initials(user?.name)}</span>
+        <div className="min-w-0 flex-1"><p className="truncate font-semibold text-light-on-surface dark:text-dark-on-surface">{user?.name || 'Shop user'}</p><p className="mt-0.5 truncate text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{shop?.name || 'Business profile'} · {user?.role || 'User'}</p></div>
+        <Link href="/settings?tab=users" aria-label="Open profile settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant transition hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 hover:text-light-on-surface dark:hover:text-dark-on-surface"><UserRound className="h-4 w-4" /></Link>
+        <Link href="/settings" aria-label="Open business settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant transition hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 hover:text-light-on-surface dark:hover:text-dark-on-surface"><Settings className="h-4 w-4" /></Link>
       </CardContent></Card>
 
       {sections.map((section) => <section key={section.title} aria-label={section.title}>
-        <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[.16em] text-[var(--muted)]">{section.title}</h2>
-        <Card><CardContent className="divide-y divide-line p-1 sm:p-2">
-          {section.links.map((item) => <Link key={item.href} href={item.href} className="group flex min-h-14 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--text-tertiary)]">
-            <item.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[var(--muted)] transition-colors group-hover:text-gold" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-primary)]">{item.label}</span>
-            <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--muted)] opacity-60" />
+        <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[.16em] text-light-on-surface-variant dark:text-dark-on-surface-variant">{section.title}</h2>
+        <Card><CardContent className="divide-y divide-light-on-surface/10 dark:divide-dark-on-surface/10 p-1 sm:p-2">
+          {section.links.map((item) => <Link key={item.href} href={item.href} className="group flex min-h-14 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-light-primary">
+            <item.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors group-hover:text-light-primary dark:group-hover:text-dark-primary" />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-light-on-surface dark:text-dark-on-surface">{item.label}</span>
+            <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-60" />
           </Link>)}
         </CardContent></Card>
       </section>)}
