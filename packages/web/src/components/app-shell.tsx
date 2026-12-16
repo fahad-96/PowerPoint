@@ -338,7 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Centered Liquid Glass Container (max-w-[1440px]) */}
-      <div className="mx-auto flex min-h-screen max-w-[1440px] gap-gutter-lg p-gutter-md lg:p-gutter-lg">
+      <div className="mobile-safe-area-shell mx-auto flex min-h-screen max-w-[1440px] gap-gutter-lg p-gutter-md lg:p-gutter-lg">
         {/* Floating Liquid Glass Desktop Navigation Rail */}
         <aside
           aria-label="Workspace navigation"
@@ -518,7 +518,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
 
           {/* Floating Liquid Glass Mobile Header */}
-          <header className="dashboard-topbar no-print sticky top-3 z-30 flex items-center justify-between gap-2 rounded-full bg-light-surface-container-lowest/70 dark:bg-dark-surface-container-low/65 backdrop-blur-2xl border border-light-outline-variant/60 dark:border-dark-on-surface/15 px-3 py-2 shadow-glass-bar dark:shadow-glass-rail-dark md:hidden">
+          <header className="dashboard-topbar dashboard-mobile-topbar no-print sticky top-3 z-30 flex items-center justify-between gap-2 rounded-full bg-light-surface-container-lowest/70 dark:bg-dark-surface-container-low/65 backdrop-blur-2xl border border-light-outline-variant/60 dark:border-dark-on-surface/15 px-3 py-2 shadow-glass-bar dark:shadow-glass-rail-dark md:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               {pathname === '/dashboard' ? (
                 <button

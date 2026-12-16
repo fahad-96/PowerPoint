@@ -358,6 +358,14 @@
 
 /* Mobile transaction lines stack cleanly */
 @media screen and (max-width: 767px) {
+  /* Keep the mobile workspace toolbar below iPhone's status bar/Dynamic Island. */
+  .mobile-safe-area-shell {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem) !important;
+  }
+  .dashboard-mobile-topbar {
+    top: calc(env(safe-area-inset-top, 0px) + 0.5rem) !important;
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+  }
   html { scrollbar-width: none; }
   html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .dashboard-page input:not([type="checkbox"]):not([type="radio"]),
