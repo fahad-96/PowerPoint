@@ -1,7 +1,7 @@
 import { Prisma, type PaymentMode } from "@prisma/client";
 import { Decimal } from "decimal.js";
 import { prisma } from "../db";
-import { dateRange, startOfDay, startOfMonth } from "../utils/dates";
+import { dateRange, endOfDay, startOfDay, startOfMonth } from "../utils/dates";
 import { decimal, money, number, type Numeric } from "../utils/money";
 
 const saleReportInclude = { customer: true, items: true } satisfies Prisma.SaleInclude;
@@ -100,7 +100,8 @@ function dailyRevenueSeries(sales: RevenueSeriesSale[]) {
 
 export async function dashboardReport(shopId: string, startDate?: Date, endDate?: Date, canSeeBillProfit = false) {
   const periodStart = startDate ?? startOfMonth();
-  const periodEnd = endDate ?? new Date();
+  const periodEnd = endDate ?? startOfDay();
+  const todayRange = dateRange(startOfDay(), startOfDay());
   const [{ totals, sales }, purchases, expenses, items, customers, suppliers, recentSales, recentPurchases, todayPurchases, today, month] = await Promise.all([
     dashboardSalesFinancials(shopId, periodStart, periodEnd),
     prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: dateRange(periodStart, periodEnd) }, _count: true, _sum: { grandTotal: true, balanceAmount: true } }),
@@ -110,9 +111,9 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
     prisma.supplier.aggregate({ where: { shopId }, _count: true, _sum: { balance: true } }),
     prisma.sale.findMany({ where: { shopId }, include: { customer: { select: { id: true, name: true } }, items: { select: { taxableAmount: true, purchasePrice: true, quantity: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
     prisma.purchase.findMany({ where: { shopId }, include: { supplier: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
-    prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
-    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfDay(), lte: new Date() } }, _sum: { grandTotal: true } }),
-    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: { gte: startOfMonth(), lte: new Date() } }, _sum: { grandTotal: true } }),
+    prisma.purchase.aggregate({ where: { shopId, status: "COMPLETED", billDate: todayRange }, _count: true, _sum: { grandTotal: true } }),
+    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: todayRange }, _count: true, _sum: { grandTotal: true } }),
+    prisma.sale.aggregate({ where: { shopId, status: "COMPLETED", invoiceDate: dateRange(startOfMonth(), startOfDay()) }, _sum: { grandTotal: true } }),
   ]);
   const purchaseTotal = decimal(purchases._sum.grandTotal ?? 0);
   const expenseTotal = decimal(expenses._sum.amount ?? 0);
@@ -130,7 +131,9 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
     expenses: { count: expenses._count, total: money(expenseTotal) },
     profit: { gross: money(grossProfit), net: money(grossProfit.minus(expenseTotal)) },
     todaySales: money(today._sum.grandTotal ?? 0),
+    todaySalesCount: today._count,
     todayPurchases: money(todayPurchases._sum.grandTotal ?? 0),
+    todayPurchasesCount: todayPurchases._count,
     monthSales: money(month._sum.grandTotal ?? 0),
     customers: customers._count,
     suppliers: suppliers._count,
@@ -213,7 +216,7 @@ export async function stockReport(shopId: string, startDate?: Date, endDate?: Da
       select: { billDate: true, items: { select: { itemId: true, quantity: true } } },
     }),
   ]);
-  const periodEnd = endDate ?? new Date();
+  const periodEnd = endOfDay(endDate ?? startOfDay());
   const movementTotals = new Map<string, { stockIn: Decimal; stockOut: Decimal; afterPeriod: Decimal }>();
   const addMovement = (itemId: string | null, date: Date, quantity: Decimal, direction: "IN" | "OUT") => {
     if (!itemId) return;

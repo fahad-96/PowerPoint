@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { Decimal } from "decimal.js";
 import { Router } from "express";
-import { prisma } from "../db";
+import { prisma, runTransaction } from "../db";
 import { allRoles, managers, requireAuth, requireRole } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { getAuth } from "../types";
@@ -86,7 +86,7 @@ itemRouter.post("/", requireRole(...managers), validate({ body: itemCreateSchema
   const { openingStock, ...fields } = input;
   let item;
   try {
-    item = await prisma.$transaction(async (tx) => {
+    item = await runTransaction(async (tx) => {
       if (input.barcode?.trim()) {
         const barcode = input.barcode.trim();
         const duplicate = await tx.item.findFirst({ where: { shopId, barcode: { equals: barcode, mode: "insensitive" } }, select: { id: true, name: true, barcode: true } });
@@ -111,7 +111,7 @@ itemRouter.patch("/bulk-stock", requireRole(...managers), validate({ body: bulkS
   const { shopId } = getAuth(req);
   const input = req.body as import("zod").infer<typeof bulkStockSchema>;
   const ids = input.updates.map((update) => (update.itemId ?? update.id) as string);
-  const items = await prisma.$transaction(async (tx) => {
+  const items = await runTransaction(async (tx) => {
     for (let index = 0; index < input.updates.length; index += 1) {
       const update = input.updates[index];
       const itemId = ids[index];
@@ -145,7 +145,7 @@ async function updateItem(req: import("express").Request, res: import("express")
   const { openingStock, ...fields } = input;
   let item;
   try {
-    item = await prisma.$transaction(async (tx) => {
+    item = await runTransaction(async (tx) => {
       const existing = await tx.item.findFirst({ where: { id: String(req.params.id), shopId } });
       if (!existing) throw new AppError("Item not found", 404, "ITEM_NOT_FOUND");
       if (input.sku) {
