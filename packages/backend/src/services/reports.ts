@@ -3,6 +3,7 @@ import { Decimal } from "decimal.js";
 import { prisma } from "../db";
 import { dateRange, endOfDay, startOfDay, startOfMonth } from "../utils/dates";
 import { decimal, money, number, quantity, type Numeric } from "../utils/money";
+import { isLowStock } from "../utils/stock";
 
 const saleReportInclude = { customer: true, items: true } satisfies Prisma.SaleInclude;
 
@@ -124,7 +125,7 @@ export async function dashboardReport(shopId: string, startDate?: Date, endDate?
     ...(canSeeBillProfit ? { grossProfit: money(saleItems.reduce((sum, line) => sum.plus(decimal(line.taxableAmount).minus(decimal(line.purchasePrice).times(line.quantity))), new Decimal(0))) } : {}),
   }));
   const activeItems = items.filter((item) => item.isActive);
-  const lowStockItems = activeItems.filter((item) => decimal(item.stock).lte(item.lowStockThreshold)).sort((a, b) => decimal(a.stock).minus(b.stock).toNumber());
+  const lowStockItems = activeItems.filter(isLowStock).sort((a, b) => decimal(a.stock).minus(b.stock).toNumber());
   return {
     period: { startDate: periodStart, endDate: periodEnd },
     sales: roundedTotals(totals),
@@ -264,7 +265,7 @@ export async function stockReport(shopId: string, startDate?: Date, endDate?: Da
       closingStock: quantity(closingStock),
       stockValue: money(closingStock.times(item.purchasePrice)),
       retailValue: money(closingStock.times(item.sellingPrice)),
-      lowStock: item.isActive && decimal(item.stock).lte(item.lowStockThreshold),
+      lowStock: item.isActive && isLowStock(item),
     };
   });
   return {

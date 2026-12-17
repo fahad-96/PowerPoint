@@ -10,6 +10,7 @@ import { isValidHsn, suggestHsnRate } from "../utils/hsn";
 import { decimal, number, quantity } from "../utils/money";
 import { insensitiveContains, searchTokens } from "../utils/search";
 import { asyncHandler, paginated, sendSuccess } from "../utils/response";
+import { isLowStock } from "../utils/stock";
 import { bulkStockSchema, itemCreateSchema, itemQuerySchema, itemUpdateSchema } from "../validations/item";
 import { idParams } from "../validations/common";
 
@@ -33,7 +34,7 @@ itemRouter.get("/", validate({ query: itemQuerySchema }), asyncHandler(async (re
   };
   if (query.lowStock) {
     const all = await prisma.item.findMany({ where, orderBy: { name: "asc" } });
-    const low = all.filter((item) => decimal(item.stock).lte(item.lowStockThreshold));
+    const low = all.filter(isLowStock);
     const start = (query.page - 1) * query.limit;
     return sendSuccess(res, paginated(low.slice(start, start + query.limit), low.length, query.page, query.limit));
   }
@@ -64,7 +65,7 @@ itemRouter.get("/low-stock", validate({ query: itemQuerySchema }), asyncHandler(
   const { shopId } = getAuth(req);
   const query = req.query as unknown as import("zod").infer<typeof itemQuerySchema>;
   const items = await prisma.item.findMany({ where: { shopId, isActive: true }, orderBy: { name: "asc" } });
-  const low = items.filter((item) => decimal(item.stock).lte(item.lowStockThreshold));
+  const low = items.filter(isLowStock);
   const start = (query.page - 1) * query.limit;
   sendSuccess(res, paginated(low.slice(start, start + query.limit), low.length, query.page, query.limit));
 }));
