@@ -1,8 +1,28 @@
 # Verification report
 
+## 2026-12-17: billing fixes and new design
+
+Run on Windows 11 with Node.js 24.18 against production builds of the API and the web app, a disposable MongoDB 8.3 replica set, and Microsoft Edge driven by Playwright. Docker images were not built or started.
+
+| Check | Result |
+| --- | --- |
+| `npm run build`, `npm run build:mobile`, `npm run typecheck` | Passed |
+| `npm audit --audit-level=high` | 0 vulnerabilities |
+| `docker compose config --quiet`, both files | Passed |
+| `npm run test:security` | 11 of 11 passed. One test makes 5,000 bills and compares the web app's totals with the API's |
+| `npm run test:web` | 19 of 19 passed |
+| `npm run smoke`, `test:workflow`, `test:orders`, `test:custom-sale`, `test:session`, `test:updates`, `test:backup` | Passed |
+| 35 pages narrowed from 1600 to 320 pixels without a reload | No page scrolls sideways |
+| 42 pages with 200-character names, codes without a space and amounts in crores, at six widths | Nothing scrolls sideways, is cut off, or covers other text |
+| Printing an invoice and a receipt with the new security headers | Passed |
+
+Not checked: real phones, camera scanning, thermal printers, sending a real password reset email, device location, and the Docker images.
+
+## 2026-12-11: first verification
+
 Verified on 2026-12-11 against the production Docker images and a local MongoDB 7 replica set.
 
-## Build and dependency checks
+### Build and dependency checks
 
 - `npm install` — passed, including Prisma Client generation.
 - `npm run typecheck` — backend, web, and mobile passed.
@@ -13,7 +33,7 @@ Verified on 2026-12-11 against the production Docker images and a local MongoDB 
 
 The monorepo uses npm's stable `nested` install strategy so the React 18 web and React 19 mobile dependency graphs remain isolated.
 
-## Runtime and API checks
+### Runtime and API checks
 
 - `docker compose up -d --build` — MongoDB, backend, and frontend all healthy.
 - `GET /health` — database connectivity confirmed.
@@ -34,7 +54,7 @@ The monorepo uses npm's stable `nested` install strategy so the React 18 web and
 - `ALLOW_CUSTOM_SALE_TEST=true npm run test:custom-sale` — isolated tenant verified mixed inventory/custom stock behavior, zero-GST totals, custom customer snapshots, and custom backup restoration.
 - Production environment validation accepted valid configuration and rejected an empty required `FRONTEND_URL`.
 
-## Browser acceptance checks
+### Browser acceptance checks
 
 `npm run test:web` — **5/5 Playwright scenarios passed**, covering:
 
@@ -54,6 +74,6 @@ The monorepo uses npm's stable `nested` install strategy so the React 18 web and
 - Widths 320, 375, 768, 1024, and 1280 pixels
 - Browser zoom 80%, 100%, 125%, and 150%, with no page-level horizontal overflow
 
-## Handoff state
+### Handoff state
 
 The database was reset after destructive tests and seeded again with the clean demo tenant. The read-only API and browser suites were then rerun successfully. The running application is available at `http://localhost:3000`; use `owner@powerpoint.local` / `Demo@123` or any other documented demo role.
