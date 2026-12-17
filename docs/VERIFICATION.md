@@ -15,6 +15,7 @@ Run on Windows 11 with Node.js 24.18 against production builds of the API and th
 | 35 pages narrowed from 1600 to 320 pixels without a reload | No page scrolls sideways |
 | 42 pages with 200-character names, codes without a space and amounts in crores, at six widths | Nothing scrolls sideways, is cut off, or covers other text |
 | Printing an invoice and a receipt with the new security headers | Passed |
+| Suggested GST rates for the 12 known HSN codes | All 18%. Compared with [West Bengal's rate chart](https://comtax.wb.gov.in/GST/GST_PPU/CONSOLIDATED%20GST%20RATE%20CHART%20OF%20GOODS_20260416.pdf), which covers changes up to 31 March 2026, and with Notifications 01/2026 and [02/2026](https://taxinformation.cbic.gov.in/view-pdf/1010799/ENG/Notifications)-Central Tax (Rate), which change none of these codes |
 
 Not checked: real phones, camera scanning, thermal printers, sending a real password reset email, device location, and the Docker images.
 

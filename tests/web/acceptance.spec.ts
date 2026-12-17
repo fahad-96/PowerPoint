@@ -40,8 +40,8 @@ test('login, live reports, ledger, PDF, theme, and responsive layout', async ({ 
   await page.getByLabel('HSN code').fill('8539');
   // The usual rate for the code is only suggested. New items start at 0% until the shop picks one.
   await expect(page.getByLabel('GST rate')).toHaveValue('0');
-  await page.getByRole('button', { name: 'Use 12%', exact: true }).click();
-  await expect(page.getByLabel('GST rate')).toHaveValue('12');
+  await page.getByRole('button', { name: 'Use 18%', exact: true }).click();
+  await expect(page.getByLabel('GST rate')).toHaveValue('18');
 
   await page.goto('/settings');
   for (const label of ['Shop Details', 'Users', 'Tax & Invoice', 'Backup']) {

@@ -539,6 +539,7 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - Bills, orders and cancellations saved at the same moment no longer fail; the API tries again when two of them touch the same record.
 - The web app adds up a bill exactly as the API does, including the shop's round-off setting.
 - Reports: the closing stock is right for past dates, "today" and "this month" follow India time, the last day of a range is included, and GSTR-1 is grouped by rate and place of supply.
+- The suggested GST rates are current again: 18% for LED lamps and light fittings (since 18 July 2022) and for air conditioners (since 22 September 2025). They were 12% and 28%.
 - Sales staff cannot open financial reports or change credit limits and opening balances. Pages a role may not use say so.
 - New design on every page for phone, tablet and desktop, in light and dark: new pages for a supplier, an unknown address and your account, a search for pages, bills, items and customers (Ctrl+K), and unfinished bills that survive a reload.
 - Sign-in: the password reset link works again, signing out clears the last person's data, and a link can no longer send people to another site after login.
@@ -555,6 +556,7 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - Receipts of a cancelled sale stay in the cash book and the day book.
 - `/reports/dashboard` still returns profit figures to staff; only the pages hide them.
 - No job runs the automatic backup setting.
-- The suggested GST rates in `packages/backend/src/utils/hsn.ts` need a check by an accountant; GST slabs changed on 22 September 2025.
+- Items saved at an old GST rate keep it until someone changes it. Their edit page offers the current rate.
+- An accountant should confirm the suggested GST rates in `packages/backend/src/utils/hsn.ts`.
 - The demo seed replaces any shop named "Power Point Electricals". Never run it on real data.
-- Exact next steps: review the pull request → try barcode scanning, printing and a password reset email on staging → check the suggested GST rates → deploy the API and the web app together, because the new pages use fields the new API adds.
+- Exact next steps: review the pull request → try barcode scanning, printing and a password reset email on staging → check items still at 12% or 28% GST → deploy the API and the web app together, because the new pages use fields the new API adds.
