@@ -10,7 +10,7 @@ Run on Windows 11 with Node.js 24.18 against production builds of the API and th
 | `npm audit --audit-level=high` | 0 vulnerabilities |
 | `docker compose config --quiet`, both files | Passed |
 | `npm run test:security` | 11 of 11 passed. One test makes 5,000 bills and compares the web app's totals with the API's |
-| `npm run test:web` | 19 of 19 passed |
+| `npm run test:web` | 19 of 19 passed, both with the API on its own address and behind the web app at `/api`, as on Vercel |
 | `npm run smoke`, `test:workflow`, `test:orders`, `test:custom-sale`, `test:session`, `test:updates`, `test:backup` | Passed |
 | 35 pages narrowed from 1600 to 320 pixels without a reload | No page scrolls sideways |
 | 42 pages with 200-character names, codes without a space and amounts in crores, at six widths | Nothing scrolls sideways, is cut off, or covers other text |

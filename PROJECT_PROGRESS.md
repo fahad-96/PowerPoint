@@ -557,4 +557,4 @@ The browser failures involve outdated selectors, numeric supplier indexes, local
 - No job runs the automatic backup setting.
 - The suggested GST rates in `packages/backend/src/utils/hsn.ts` need a check by an accountant; GST slabs changed on 22 September 2025.
 - The demo seed replaces any shop named "Power Point Electricals". Never run it on real data.
-- Exact next steps: review the pull request → try barcode scanning, printing and a password reset email on staging → check the suggested GST rates → deploy.
+- Exact next steps: review the pull request → try barcode scanning, printing and a password reset email on staging → check the suggested GST rates → deploy the API and the web app together, because the new pages use fields the new API adds.
