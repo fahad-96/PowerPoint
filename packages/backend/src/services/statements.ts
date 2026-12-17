@@ -6,6 +6,8 @@ import { AppError } from "../utils/errors";
 import { decimal, money } from "../utils/money";
 
 interface StatementEntry {
+  /** The bill or payment behind this line. */
+  id: string;
   date: Date;
   type: string;
   reference: string;
@@ -61,6 +63,7 @@ export async function partyStatement(
     const reference = "invoiceNumber" in document ? document.invoiceNumber : document.billNumber;
     const amount = money(document.grandTotal);
     entries.push({
+      id: document.id,
       date,
       type: isSale ? "SALE" : "PURCHASE",
       reference,
@@ -72,6 +75,7 @@ export async function partyStatement(
   for (const payment of payments) {
     const effect = paymentEffect(partyType, payment.direction, payment.amount);
     entries.push({
+      id: payment.id,
       date: payment.paymentDate,
       type: payment.direction,
       reference: payment.paymentNumber,

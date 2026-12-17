@@ -83,3 +83,43 @@ await call(`/sales-orders/${order.id}/convert`, 'POST');
 const stock = (await call(`/reports/stock?startDate=${today}&endDate=${today}`)).items.find((entry) => entry.id === item.id);
 assert.equal(stock.closingStock, (await call(`/items/${item.id}`)).item.stock, "Today's closing stock must match what is on hand");
 console.log('✓ Bills list newest first, dues are complete, and closing stock includes the last day');
+
+// 7. Customer accounts
+const before = (await call(`/customers/${customer.id}`)).customer.balance;
+await Promise.all([call(`/customers/${customer.id}`, 'PATCH', { openingBalance: 1000 }), call('/sales', 'POST', bill())]);
+const statement = await call(`/customers/${customer.id}/statement`);
+assert.equal((await call(`/customers/${customer.id}`)).customer.balance, before + 1000 + 354, 'A bill saved during the edit keeps its share of the balance');
+assert.equal(statement.closingBalance, before + 1000 + 354, 'The statement ends at the balance');
+assert.ok(statement.entries.every((entry) => /^[a-f\d]{24}$/.test(entry.id)), 'Every statement line points at its bill or payment');
+
+// 8. Reports
+const cable = (await call('/items', 'POST', { name: 'Update test cable', unit: 'MTR', purchasePrice: 40, sellingPrice: 70.03, gstRate: 18, stock: 100, lowStockThreshold: 5 })).item;
+const mixed = (await call('/sales', 'POST', bill({ items: [line, { itemId: cable.id, quantity: 1.125, rate: 70.03, discount: 0, gstRate: 18 }, { itemId: cable.id, quantity: 2, rate: 70, discount: 0, gstRate: 5 }] }))).sale;
+const gst = await call(`/reports/gstr1?startDate=${today}&endDate=${today}`);
+const filed = [...gst.b2b, ...gst.b2c].find((entry) => entry.id === mixed.id);
+assert.deepEqual(filed.rates.map((rate) => rate.gstRate), [5, 18], 'One GSTR-1 line for each rate on an invoice');
+for (const tax of ['taxableAmount', 'cgstAmount', 'sgstAmount']) {
+  const total = filed.rates.reduce((sum, rate) => sum + rate[tax], 0);
+  assert.equal(total.toFixed(2), mixed[tax].toFixed(2), `${tax} adds up to the invoice`);
+}
+const moves = await call(`/reports/stock?startDate=${today}&endDate=${today}`);
+const cableRow = moves.items.find((entry) => entry.id === cable.id);
+assert.deepEqual(pick(cableRow, 'openingStock', 'stockOut', 'closingStock'), { openingStock: 100, stockOut: 3.125, closingStock: 96.875 });
+await call(`/items/${cable.id}`, 'PATCH', { stock: 0, isActive: false });
+assert.equal((await call('/reports/stock')).items.find((entry) => entry.id === cable.id).lowStock, false, 'An item no longer sold is not running low');
+const refund = { partyType: 'CUSTOMER', customerId: customer.id, amount: 10, paymentDate: today, paymentMode: 'CASH', direction: 'PAYMENT', reference: 'REFUND-1' };
+await call('/payments', 'POST', refund);
+const cash = await call(`/reports/cashbook?startDate=${today}&endDate=${today}`);
+assert.equal(cash.entries.find((entry) => entry.reference === 'REFUND-1').particulars, 'Payment to Update test customer');
+console.log('✓ GST reports add up to the invoices, stock keeps its decimals, and refunds name the customer');
+
+// 9. What staff may change
+const staff = { email: `staff-${stamp}@example.com`, password: 'Demo@123' };
+await call('/users', 'POST', { ...staff, name: 'Update Test Staff', role: 'STAFF' });
+token = (await call('/auth/mobile/login', 'POST', staff)).token;
+await assert.rejects(call(`/customers/${customer.id}`, 'PATCH', { creditLimit: 900000 }), /403 MANAGER_REQUIRED/);
+await assert.rejects(call(`/customers/${customer.id}`, 'PATCH', { openingBalance: 0 }), /403 MANAGER_REQUIRED/);
+assert.equal((await call(`/customers/${customer.id}`, 'PATCH', { phone: '9000000003', creditLimit: 500000 })).customer.phone, '9000000003');
+for (const report of ['profit-loss', 'gstr1', 'gstr3b', 'stock', 'daybook', 'cashbook', 'sales-purchases', 'stock-movements']) await assert.rejects(call(`/reports/${report}`), /403 FORBIDDEN/);
+assert.equal((await call('/reports/dashboard')).todaySalesCount > 0, true);
+console.log('✓ Staff can edit a customer, but not credit limits or opening balances, and cannot open financial reports');
