@@ -19,6 +19,11 @@ const daysAgo = (days: number, hour = 10): Date => {
 
 async function clearDemoShop(shopId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    // Orders go first: their lines point at the items, customers and suppliers below.
+    await tx.salesOrderItem.deleteMany({ where: { shopId } });
+    await tx.purchaseOrderItem.deleteMany({ where: { shopId } });
+    await tx.salesOrder.deleteMany({ where: { shopId } });
+    await tx.purchaseOrder.deleteMany({ where: { shopId } });
     await tx.payment.deleteMany({ where: { shopId } });
     await tx.saleItem.deleteMany({ where: { shopId } });
     await tx.purchaseItem.deleteMany({ where: { shopId } });
@@ -30,6 +35,7 @@ async function clearDemoShop(shopId: string): Promise<void> {
     await tx.customer.deleteMany({ where: { shopId } });
     await tx.supplier.deleteMany({ where: { shopId } });
     await tx.settings.deleteMany({ where: { shopId } });
+    await tx.userSession.deleteMany({ where: { shopId } });
     await tx.user.deleteMany({ where: { shopId } });
     await tx.shop.deleteMany({ where: { id: shopId } });
   });
