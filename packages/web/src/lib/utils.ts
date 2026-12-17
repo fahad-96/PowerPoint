@@ -38,7 +38,8 @@ export function formatCompactCurrency(value?: number | null) {
   const digits = divisor === 1 ? 0 : 1;
   return `${amount < 0 ? '-' : ''}₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits }).format(size / divisor)}${suffix}`;
 }
-export function formatNumber(value?: number | null, maximumFractionDigits = 2) {
+/** Counts, rates and quantities. Stock is kept to three decimals, for wire sold by the metre. */
+export function formatNumber(value?: number | null, maximumFractionDigits = 3) {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits }).format(asNumber(value));
 }
 /** "1 bill", "12 bills". */

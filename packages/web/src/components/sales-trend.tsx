@@ -62,7 +62,7 @@ export function SalesTrend({
     <Card className="flex min-w-0 flex-col">
       <CardHeader className="flex-wrap">
         <CardTitle>Sales by {byMonth ? 'month' : 'day'}</CardTitle>
-        <div className="flex items-center gap-1">
+        <div className="-my-1 flex items-center gap-1">
           <Button variant="ghost" size="icon" className="!h-9 !w-9" aria-pressed={asTable} aria-label={asTable ? 'Show as chart' : 'Show as table'} onClick={() => setAsTable((value) => !value)}>
             <Table2 className={cn('h-4 w-4', asTable && 'text-ink')} />
           </Button>

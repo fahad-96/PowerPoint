@@ -49,7 +49,7 @@ export function PageHeader({
         <div className="min-w-0">
           {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="min-w-0 break-words font-display text-[1.75rem] font-medium leading-[1.15] tracking-[-0.01em] text-ink sm:text-[2.125rem]">{title}</h1>
+            <h1 className="min-w-0 font-display text-[1.75rem] font-medium leading-[1.15] tracking-[-0.01em] text-ink sm:text-[2.125rem]">{title}</h1>
             {badge}
           </div>
           {description && <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-2">{description}</p>}
@@ -183,7 +183,7 @@ export function Notifications() {
               />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium">{notification.title}</p>
-                {notification.message && <p className="mt-0.5 break-words text-white/70">{notification.message}</p>}
+                {notification.message && <p className="mt-0.5 text-white/70">{notification.message}</p>}
               </div>
               <button
                 type="button"
@@ -209,7 +209,7 @@ function ActivityRow({ item }: { item: AppNotification }) {
       <Icon aria-hidden="true" className={cn('mt-0.5 h-4 w-4 shrink-0', { success: 'text-success', error: 'text-danger', warning: 'text-warning', info: 'text-info' }[item.type])} />
       <div className="min-w-0 flex-1 text-13">
         <p className="font-medium text-ink">{item.title}</p>
-        {item.message && <p className="mt-0.5 break-words text-ink-3">{item.message}</p>}
+        {item.message && <p className="mt-0.5 text-ink-3">{item.message}</p>}
       </div>
       <time className="shrink-0 text-xs tabular-nums text-ink-3">{formatDate(new Date(item.createdAt), { hour: 'numeric', minute: '2-digit' })}</time>
     </li>

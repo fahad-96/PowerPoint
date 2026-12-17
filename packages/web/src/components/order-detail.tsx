@@ -44,48 +44,50 @@ function OrderSheet({ order, isSale }: { order: BusinessOrder; isSale: boolean }
         </dl>
       </div>
 
-      <table className="hidden w-full text-left text-13 sm:table print:table">
-        <thead>
-          <tr className="border-y border-line text-2xs uppercase tracking-caps text-ink-3 [&>th]:py-2.5 [&>th]:font-medium">
-            <th className="pl-8 pr-3">Item</th>
-            <th className="px-3 text-right">Ordered</th>
-            {moving && <th className="px-3 text-right">{verb}</th>}
-            {moving && <th className="px-3 text-right">Left</th>}
-            <th className="px-3 text-right">Rate</th>
-            <th className="px-3 text-right">GST</th>
-            <th className="pl-3 pr-8 text-right">Amount</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line tabular-nums">
-          {order.items.map((line, index) => (
-            <tr key={line.id || index} className="align-top [&>td]:py-3">
-              <td className="pl-8 pr-3">
-                <p className="text-sm font-medium">{line.itemName}</p>
-                {line.hsnCode && <p className="text-ink-3">HSN {line.hsnCode}</p>}
-              </td>
-              <td className="whitespace-nowrap px-3 text-right">
-                {formatNumber(line.quantity, 3)} <span className="text-ink-3">{line.unit}</span>
-              </td>
-              {moving && <td className="px-3 text-right text-ink-2">{formatNumber(delivered(line), 3)}</td>}
-              {moving && <td className={cn('px-3 text-right', remaining(line) > 0 ? 'font-medium' : 'text-ink-3')}>{formatNumber(remaining(line), 3)}</td>}
-              <td className="whitespace-nowrap px-3 text-right">{formatCurrency(line.rate)}</td>
-              <td className="px-3 text-right text-ink-2">{line.gstRate}%</td>
-              <td className="whitespace-nowrap pl-3 pr-8 text-right text-sm font-medium">{formatCurrency(line.totalAmount)}</td>
+      <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible">
+        <table className="w-full text-left text-13">
+          <thead>
+            <tr className="border-y border-line text-2xs uppercase tracking-caps text-ink-3 [&>th]:py-2.5 [&>th]:font-medium">
+              <th className="pl-8 pr-3">Item</th>
+              <th className="px-3 text-right">Ordered</th>
+              {moving && <th className="px-3 text-right">{verb}</th>}
+              {moving && <th className="px-3 text-right">Left</th>}
+              <th className="px-3 text-right">Rate</th>
+              <th className="px-3 text-right">GST</th>
+              <th className="pl-3 pr-8 text-right">Amount</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-line tabular-nums">
+            {order.items.map((line, index) => (
+              <tr key={line.id || index} className="align-top [&>td]:py-3">
+                <td className="min-w-44 pl-8 pr-3 [overflow-wrap:anywhere]">
+                  <p className="text-sm font-medium">{line.itemName}</p>
+                  {line.hsnCode && <p className="mt-0.5 text-ink-3">HSN {line.hsnCode}</p>}
+                </td>
+                <td className="whitespace-nowrap px-3 text-right">
+                  {formatNumber(line.quantity)} <span className="text-ink-3">{line.unit}</span>
+                </td>
+                {moving && <td className="px-3 text-right text-ink-2">{formatNumber(delivered(line))}</td>}
+                {moving && <td className={cn('px-3 text-right', remaining(line) > 0 ? 'font-medium' : 'text-ink-3')}>{formatNumber(remaining(line))}</td>}
+                <td className="whitespace-nowrap px-3 text-right">{formatCurrency(line.rate)}</td>
+                <td className="px-3 text-right text-ink-2">{line.gstRate}%</td>
+                <td className="whitespace-nowrap pl-3 pr-8 text-right text-sm font-medium">{formatCurrency(line.totalAmount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul className="divide-y divide-line border-y border-line sm:hidden print:hidden">
         {order.items.map((line, index) => (
           <li key={line.id || index} className="flex justify-between gap-4 px-5 py-3.5">
             <div className="min-w-0">
               <p className="text-sm font-medium">{line.itemName}</p>
               <p className="mt-0.5 text-13 text-ink-3">
-                {formatNumber(line.quantity, 3)} {line.unit} × {formatCurrency(line.rate)} · GST {line.gstRate}%
+                {formatNumber(line.quantity)} {line.unit} × {formatCurrency(line.rate)} · GST {line.gstRate}%
               </p>
               {moving && (
                 <p className="text-13 text-ink-3">
-                  {verb} {formatNumber(delivered(line), 3)} · {formatNumber(remaining(line), 3)} left
+                  {verb} {formatNumber(delivered(line))} · {formatNumber(remaining(line))} left
                 </p>
               )}
             </div>
@@ -95,11 +97,11 @@ function OrderSheet({ order, isSale }: { order: BusinessOrder; isSale: boolean }
       </ul>
 
       <div className="flex flex-col-reverse justify-between gap-8 p-5 sm:flex-row sm:gap-12 sm:p-8">
-        <div className="max-w-sm text-13 leading-5 text-ink-2">
+        <div className="min-w-0 max-w-sm text-13 leading-5 text-ink-2">
           {order.notes && (
             <>
               <p className="text-2xs font-medium uppercase tracking-caps text-ink-3">Notes</p>
-              <p className="mt-1 whitespace-pre-wrap break-words">{order.notes}</p>
+              <p className="mt-1 whitespace-pre-wrap">{order.notes}</p>
             </>
           )}
         </div>
@@ -193,7 +195,7 @@ function DeliverModal({ order, mode, open, onClose }: { order: BusinessOrder; mo
               <div className="min-w-0">
                 <p className="text-sm font-medium">{line.itemName}</p>
                 <p className="text-13 text-ink-3">
-                  {formatNumber(remaining(line), 3)} {line.unit} left
+                  {formatNumber(remaining(line))} {line.unit} left
                 </p>
               </div>
               <NumberField
@@ -333,7 +335,7 @@ export function OrderDetail({ mode, id }: { mode: OrderMode; id: string }) {
           Confirm it once {isSale ? 'the customer agrees' : 'it is sent to the supplier'}. Until then nothing is expected of it.
         </Alert>
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 min-[1360px]:grid-cols-[minmax(0,1fr)_20rem]">
         <OrderSheet order={order} isSale={isSale} />
         <Card className="no-print">
           <CardHeader>

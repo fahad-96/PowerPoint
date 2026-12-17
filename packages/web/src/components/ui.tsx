@@ -370,7 +370,7 @@ export function Card({ className, children, ...props }: React.HTMLAttributes<HTM
 
 export function CardHeader({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex items-center justify-between gap-4 border-b border-line px-4 py-3.5 sm:px-5', className)} {...props}>
+    <div className={cn('flex min-h-14 items-center justify-between gap-4 border-b border-line px-4 py-2.5 sm:px-5', className)} {...props}>
       {children}
     </div>
   );
@@ -436,7 +436,8 @@ export function Stat({
         {loading ? (
           <Skeleton className="h-7 w-28" />
         ) : (
-          <span className={cn('block break-words text-xl font-semibold tracking-[-0.02em] sm:text-2xl', color)}>{value}</span>
+          // Crores are set smaller on phones, to keep the amount on one line.
+          <span className={cn('block font-semibold tracking-[-0.02em] sm:text-2xl', typeof value === 'string' && value.length > 13 ? 'text-base' : 'text-xl max-[359px]:text-base', color)}>{value}</span>
         )}
         {caption && <span className="mt-1 block text-xs text-ink-3">{loading ? ' ' : caption}</span>}
       </dd>
@@ -449,7 +450,7 @@ export function Detail({ label, children, className }: { label: string; children
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="text-xs text-ink-3">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm text-ink">{children || '—'}</dd>
+      <dd className="mt-0.5 text-sm text-ink">{children || '—'}</dd>
     </div>
   );
 }
@@ -762,8 +763,8 @@ export function Table<T>({
                         key={column.key}
                         className={cn(
                           'px-3 py-3 align-middle first:pl-5 last:pr-5',
-                          column.align === 'right' && 'whitespace-nowrap text-right tabular-nums',
-                          column.fill && 'w-full max-w-0 truncate',
+                          column.align === 'right' ? 'whitespace-nowrap text-right tabular-nums' : column.header && 'truncate',
+                          column.fill ? 'w-full max-w-0' : 'max-w-60',
                           column.hideBelow && HIDE_BELOW[column.hideBelow],
                           column.className,
                         )}

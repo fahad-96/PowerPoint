@@ -152,11 +152,11 @@ export default function PaymentReceiptPage() {
           <p className="mt-1 text-13 text-ink-2">{amountInWords(Math.abs(payment.amount))}</p>
         </div>
         <div className="flex flex-col justify-between gap-8 p-5 text-13 sm:flex-row sm:p-8">
-          <div className="max-w-sm text-ink-2">
+          <div className="min-w-0 max-w-sm text-ink-2">
             {payment.notes && (
               <>
                 <p className="text-2xs font-medium uppercase tracking-caps text-ink-3">Notes</p>
-                <p className="mt-1 whitespace-pre-wrap break-words">{payment.notes}</p>
+                <p className="mt-1 whitespace-pre-wrap">{payment.notes}</p>
               </>
             )}
           </div>

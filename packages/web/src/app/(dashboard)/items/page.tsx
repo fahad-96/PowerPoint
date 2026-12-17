@@ -32,9 +32,9 @@ function Stock({ item }: { item: Item }) {
   return (
     <>
       <span className={cn('font-medium', item.stock <= 0 ? 'text-danger' : low && 'text-warning')}>
-        {formatNumber(item.stock, 3)} <span className="font-normal text-ink-3">{item.unit}</span>
+        {formatNumber(item.stock)} <span className="font-normal text-ink-3">{item.unit}</span>
       </span>
-      {item.status === 'ACTIVE' && low && <span className="block text-xs text-ink-3">{item.stock <= 0 ? 'Out of stock' : `Low, warns at ${formatNumber(warnAt, 3)}`}</span>}
+      {item.status === 'ACTIVE' && low && <span className="block text-xs text-ink-3">{item.stock <= 0 ? 'Out of stock' : `Low, warns at ${formatNumber(warnAt)}`}</span>}
     </>
   );
 }

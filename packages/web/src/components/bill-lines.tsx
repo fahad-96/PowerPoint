@@ -45,7 +45,7 @@ export function lineProblem(line: BillLine, limitStock: boolean) {
   if (line.discount < 0) return 'The discount cannot be negative';
   if (line.discount > round(line.quantity * line.rate)) return 'The discount is more than this line';
   if (limitStock && line.stock !== undefined && line.quantity > line.stock) {
-    return line.stock > 0 ? `Only ${formatNumber(line.stock, 3)} ${line.unit} in stock` : 'Out of stock';
+    return line.stock > 0 ? `Only ${formatNumber(line.stock)} ${line.unit} in stock` : 'Out of stock';
   }
   return '';
 }
@@ -144,7 +144,7 @@ function ItemPicker({ mode, onAdd, onCustom }: { mode: Mode; onAdd: (item: Item)
                   <span className="block truncate font-medium">{item.name}</span>
                   <span className="block truncate text-13 text-ink-3">
                     {item.sku && `${item.sku} · `}
-                    {asNumber(item.stock) > 0 ? `${formatNumber(item.stock, 3)} ${item.unit} in stock` : <span className="text-warning">Out of stock</span>}
+                    {asNumber(item.stock) > 0 ? `${formatNumber(item.stock)} ${item.unit} in stock` : <span className="text-warning">Out of stock</span>}
                   </span>
                 </span>
                 <span className="shrink-0 text-right tabular-nums">
@@ -194,7 +194,7 @@ function ItemPicker({ mode, onAdd, onCustom }: { mode: Mode; onAdd: (item: Item)
   );
 }
 
-const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_4.75rem_5.75rem_5rem_4.75rem_6.5rem_1.75rem]';
+const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_4.75rem_6.5rem_5rem_4.75rem_6.75rem_1.75rem]';
 
 function LineRow({
   line,
@@ -216,7 +216,7 @@ function LineRow({
   const meta = [
     line.custom && 'Custom',
     line.hsnCode && `HSN ${line.hsnCode}`,
-    line.stock === undefined ? line.unit : !stockProblem && `${formatNumber(line.stock, 3)} ${line.unit} in stock`,
+    line.stock === undefined ? line.unit : !stockProblem && `${formatNumber(line.stock)} ${line.unit} in stock`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -227,7 +227,7 @@ function LineRow({
   return (
     <li className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-4 md:gap-x-2.5 md:px-5 md:py-3', COLUMNS)}>
       <div className="row-start-1 min-w-0 md:row-start-auto">
-        <p className="break-words text-sm font-medium">{line.name}</p>
+        <p className="text-sm font-medium">{line.name}</p>
         {meta && <p className="truncate text-13 text-ink-3">{meta}</p>}
         {problem && <p className="text-13 font-medium text-danger">{problem}</p>}
       </div>

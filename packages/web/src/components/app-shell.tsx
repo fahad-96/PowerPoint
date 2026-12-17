@@ -59,19 +59,21 @@ function ShopLink({ size, className }: { size: number; className?: string }) {
 function Sections({ pathname }: { pathname: string }) {
   const can = useCan();
   return (
-    <nav aria-label="Sections" className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6">
-      {allowedGroups(can).map((group, index) => (
-        <div key={group.label || index} className={cn(index > 0 && 'mt-5')}>
-          {group.label && <p className="px-3 pb-1.5 text-2xs font-medium uppercase tracking-caps text-nav-muted/80">{group.label}</p>}
-          <div className="space-y-px">
-            {group.items.map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} />
-            ))}
+    <nav aria-label="Sections" className="safe-bottom flex min-h-0 flex-1 flex-col">
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
+        {allowedGroups(can).map((group, index) => (
+          <div key={group.label || index} className={cn(index > 0 && 'mt-5')}>
+            {group.label && <p className="px-3 pb-1.5 text-2xs font-medium uppercase tracking-caps text-nav-muted/80">{group.label}</p>}
+            <div className="space-y-px">
+              {group.items.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} />
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
       {can[SETTINGS_NAV.permission] && (
-        <div className="mt-5 border-t border-nav-line pt-4">
+        <div className="border-t border-nav-line px-3 py-2.5">
           <NavLink item={SETTINGS_NAV} pathname={pathname} />
         </div>
       )}

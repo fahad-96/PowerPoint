@@ -129,6 +129,31 @@ for (const theme of ['Light', 'Dark']) {
   });
 }
 
+test('a very long name or code cannot push a page or an invoice out of shape', async ({ page, request }) => {
+  const { email, token } = await createTenant(request, 'long');
+  const long = 'HAVELLS-CRABTREE-32A-DOUBLE-POLE-'.repeat(5);
+  const item = await createItem(request, token, { name: long, sku: long.slice(0, 80), category: long.slice(0, 100), sellingPrice: 987654.32, stock: 10, lowStockThreshold: 9 });
+  const { customer } = await call(request, token, 'POST', '/customers', { name: long, city: long.slice(0, 100) });
+  const { sale } = await call(request, token, 'POST', '/sales', {
+    customerId: customer.id, invoiceDate: new Date().toISOString(), gstType: 'INTRA', paymentType: 'CREDIT', notes: long,
+    items: [{ itemId: item.id, quantity: 3, rate: 987654.32, discount: 1000, gstRate: 18 }],
+  });
+  await signIn(page, email);
+  for (const path of ['/dashboard', '/items', '/customers', `/customers/${customer.id}`, `/sales/${sale.id}`, `/sales/${sale.id}/edit`]) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    for (const width of [1280, 768, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectNoOverflow(page, `${path} at ${width}px`);
+    }
+  }
+  // The invoice clips what does not fit, so its last column has to be looked at as well.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/sales/${sale.id}`);
+  await expect(page.getByRole('columnheader', { name: 'Amount' })).toBeInViewport({ ratio: 1 });
+});
+
 test('pages are sent with protective headers', async ({ request }) => {
   const headers = (await request.get('/login')).headers();
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");

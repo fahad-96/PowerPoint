@@ -26,51 +26,54 @@ type Bill = Sale | Purchase;
 const isReversal = (payment: Payment, isSale: boolean) => payment.type === (isSale ? 'PAID' : 'RECEIVED');
 
 function Lines({ totals }: { totals: BillTotals }) {
+  const off = (line: BillTotals['lines'][number]) => line.discount + line.allocatedDiscount;
+  const discounted = totals.lines.some((line) => off(line) > 0);
   return (
     <>
-      <table className="hidden w-full text-left text-13 sm:table print:table">
-        <thead>
-          <tr className="border-y border-line text-2xs uppercase tracking-caps text-ink-3 [&>th]:py-2.5 [&>th]:font-medium">
-            <th className="pl-8 pr-3">Item</th>
-            <th className="px-3">HSN</th>
-            <th className="px-3 text-right">Qty</th>
-            <th className="px-3 text-right">Rate</th>
-            <th className="px-3 text-right">Discount</th>
-            <th className="px-3 text-right">GST</th>
-            <th className="pl-3 pr-8 text-right">Amount</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line tabular-nums">
-          {totals.lines.map((line, index) => (
-            <tr key={`${line.itemId}-${index}`} className="align-top [&>td]:py-3">
-              <td className="pl-8 pr-3">
-                <p className="text-sm font-medium">{line.name}</p>
-                {line.description && line.description !== line.name && <p className="mt-0.5 text-ink-3">{line.description}</p>}
-              </td>
-              <td className="px-3 text-ink-2">{line.hsnCode || '—'}</td>
-              <td className="whitespace-nowrap px-3 text-right">
-                {formatNumber(line.quantity, 3)} <span className="text-ink-3">{line.unit}</span>
-              </td>
-              <td className="whitespace-nowrap px-3 text-right">{formatCurrency(line.rate)}</td>
-              <td className="whitespace-nowrap px-3 text-right text-ink-2">{line.discount + line.allocatedDiscount > 0 ? formatCurrency(line.discount + line.allocatedDiscount) : '—'}</td>
-              <td className="whitespace-nowrap px-3 text-right text-ink-2">
-                {formatCurrency(line.tax)}
-                <span className="block text-xs text-ink-3">{line.gstRate}%</span>
-              </td>
-              <td className="whitespace-nowrap pl-3 pr-8 text-right text-sm font-medium">{formatCurrency(line.amount)}</td>
+      <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible">
+        <table className="w-full text-left text-13">
+          <thead>
+            <tr className="border-y border-line text-2xs uppercase tracking-caps text-ink-3 [&>th]:py-2.5 [&>th]:font-medium">
+              <th className="pl-8 pr-3">Item</th>
+              <th className="px-3 text-right">Qty</th>
+              <th className="px-3 text-right">Rate</th>
+              {discounted && <th className="px-3 text-right">Discount</th>}
+              <th className="px-3 text-right">GST</th>
+              <th className="pl-3 pr-8 text-right">Amount</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-line tabular-nums">
+            {totals.lines.map((line, index) => (
+              <tr key={`${line.itemId}-${index}`} className="align-top [&>td]:py-3">
+                <td className="min-w-44 pl-8 pr-3 [overflow-wrap:anywhere]">
+                  <p className="text-sm font-medium">{line.name}</p>
+                  {line.description && line.description !== line.name && <p className="mt-0.5 text-ink-3">{line.description}</p>}
+                  {line.hsnCode && <p className="mt-0.5 text-ink-3">HSN {line.hsnCode}</p>}
+                </td>
+                <td className="whitespace-nowrap px-3 text-right">
+                  {formatNumber(line.quantity)} <span className="text-ink-3">{line.unit}</span>
+                </td>
+                <td className="whitespace-nowrap px-3 text-right">{formatCurrency(line.rate)}</td>
+                {discounted && <td className="whitespace-nowrap px-3 text-right text-ink-2">{off(line) > 0 ? formatCurrency(off(line)) : '—'}</td>}
+                <td className="whitespace-nowrap px-3 text-right text-ink-2">
+                  {formatCurrency(line.tax)}
+                  <span className="block text-xs text-ink-3">{line.gstRate}%</span>
+                </td>
+                <td className="whitespace-nowrap pl-3 pr-8 text-right text-sm font-medium">{formatCurrency(line.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul className="divide-y divide-line border-y border-line sm:hidden print:hidden">
         {totals.lines.map((line, index) => (
           <li key={`${line.itemId}-${index}`} className="flex justify-between gap-4 px-5 py-3.5">
             <div className="min-w-0">
               <p className="text-sm font-medium">{line.name}</p>
               <p className="mt-0.5 text-13 text-ink-3">
-                {formatNumber(line.quantity, 3)} {line.unit} × {formatCurrency(line.rate)} · GST {line.gstRate}%
+                {formatNumber(line.quantity)} {line.unit} × {formatCurrency(line.rate)} · GST {line.gstRate}%
               </p>
-              {line.discount + line.allocatedDiscount > 0 && <p className="text-13 text-ink-3">{formatCurrency(line.discount + line.allocatedDiscount)} off</p>}
+              {off(line) > 0 && <p className="text-13 text-ink-3">{formatCurrency(off(line))} off</p>}
             </div>
             <p className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(line.amount)}</p>
           </li>
@@ -83,7 +86,7 @@ function Lines({ totals }: { totals: BillTotals }) {
 const InfoRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex justify-between gap-4">
     <dt className="shrink-0 text-ink-3">{label}</dt>
-    <dd className="text-right">{value}</dd>
+    <dd className="min-w-0 text-right">{value}</dd>
   </div>
 );
 
@@ -125,7 +128,7 @@ function BillSheet({ bill, isSale }: { bill: Bill; isSale: boolean }) {
       </div>
       <Lines totals={totals} />
       <div className="flex flex-col-reverse justify-between gap-8 p-5 sm:flex-row sm:gap-12 sm:p-8">
-        <div className="max-w-sm space-y-5 text-13 leading-5 text-ink-2">
+        <div className="min-w-0 max-w-sm space-y-5 text-13 leading-5 text-ink-2">
           <div>
             <p className="text-2xs font-medium uppercase tracking-caps text-ink-3">Amount in words</p>
             <p className="mt-1 text-ink">{amountInWords(totals.grandTotal)}</p>
@@ -133,7 +136,7 @@ function BillSheet({ bill, isSale }: { bill: Bill; isSale: boolean }) {
           {bill.notes && (
             <div>
               <p className="text-2xs font-medium uppercase tracking-caps text-ink-3">Notes</p>
-              <p className="mt-1 whitespace-pre-wrap break-words">{bill.notes}</p>
+              <p className="mt-1 whitespace-pre-wrap">{bill.notes}</p>
             </div>
           )}
           {isSale && <p>{shop?.invoiceFooter || 'Thank you for your business.'}</p>}
@@ -344,7 +347,7 @@ export function TransactionDetail({ mode, id }: { mode: 'sale' | 'purchase'; id:
         </Alert>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 min-[1360px]:grid-cols-[minmax(0,1fr)_20rem]">
         <BillSheet bill={bill} isSale={isSale} />
         <div className="no-print space-y-5">
           <PaymentPanel bill={bill} isSale={isSale} loading={query.isPlaceholderData} onRecord={can.finance ? () => setPaymentOpen(true) : undefined} />

@@ -122,6 +122,8 @@
   body {
     @apply bg-canvas font-sans text-sm text-ink antialiased;
     overflow-x: clip;
+    /* A long email address or product code goes on the next line instead of out of its box. */
+    overflow-wrap: break-word;
   }
 
   ::selection {
@@ -182,6 +184,11 @@
 
 [hidden] {
   display: none !important;
+}
+
+/* A grid with no columns of its own gets one as wide as its container, so a long name can't stretch the page. Any grid-cols class wins over this. */
+:where(.grid) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @layer components {

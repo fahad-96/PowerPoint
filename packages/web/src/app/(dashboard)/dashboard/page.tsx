@@ -62,9 +62,9 @@ function MonthStatement({ data, loading }: { data?: DashboardData; loading: bool
       </CardHeader>
       <dl className="flex flex-1 flex-col p-4 text-sm sm:p-5">
         {rows.map((row) => (
-          <div key={row.label} className={cn('flex items-baseline justify-between gap-4 py-2.5', row.total && 'border-t border-line-strong font-semibold')}>
+          <div key={row.label} className={cn('flex flex-wrap items-baseline justify-between gap-x-4 py-2.5', row.total && 'border-t border-line-strong font-semibold')}>
             <dt className={row.total ? undefined : 'text-ink-2'}>{row.label}</dt>
-            <dd className="tabular-nums">{loading ? <Skeleton className="h-4 w-20" /> : `${row.minus && row.value ? '−' : ''}${formatCurrency(row.value)}`}</dd>
+            <dd className="ml-auto tabular-nums">{loading ? <Skeleton className="h-4 w-20" /> : `${row.minus && row.value ? '−' : ''}${formatCurrency(row.value)}`}</dd>
           </div>
         ))}
         <div className="mt-auto border-t border-ink pt-4">

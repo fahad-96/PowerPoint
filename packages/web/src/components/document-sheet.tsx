@@ -24,11 +24,11 @@ export function DocumentSheet({ title, number, stamp, children, className }: { t
           <div className="min-w-0 text-13 leading-5 text-ink-2">
             <p className="mb-1 font-display text-xl font-medium leading-6 text-ink">{shop?.name || 'Power Point Electricals'}</p>
             {address && <p>{address}</p>}
-            {contact && <p className="break-words">{contact}</p>}
+            {contact && <p>{contact}</p>}
             {(shop?.gstin || shop?.pan) && <p>{[shop?.gstin && `GSTIN ${shop.gstin}`, shop?.pan && `PAN ${shop.pan}`].filter(Boolean).join(' · ')}</p>}
           </div>
         </div>
-        <div className="shrink-0 sm:text-right">
+        <div className="shrink-0 sm:max-w-[50%] sm:text-right">
           <p className="font-display text-[1.625rem] leading-8">{title}</p>
           <p className="mt-0.5 text-sm font-medium">{number}</p>
           {stamp && <p className="mt-3 inline-block rounded-sm border border-current px-2 py-0.5 text-2xs font-semibold uppercase tracking-caps text-danger">{stamp}</p>}
@@ -44,7 +44,7 @@ export function SheetField({ label, children, className }: { label: string; chil
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="text-2xs font-medium uppercase tracking-caps text-ink-3">{label}</dt>
-      <dd className="mt-1 break-words text-sm">{children}</dd>
+      <dd className="mt-1 text-sm">{children}</dd>
     </div>
   );
 }

@@ -326,7 +326,7 @@ async function billPdf(bill: Sale | Purchase, shop: Shop | null | undefined, isS
   const columns: Array<{ head: string; align: CellAlign; width?: number; cell: (line: (typeof totals.lines)[number]) => string }> = [
     { head: 'Item', align: 'left', cell: (line) => (line.description && line.description !== line.name ? `${line.name}\n${line.description}` : line.name) },
     { head: 'HSN', align: 'left', width: 50, cell: (line) => line.hsnCode || '—' },
-    { head: 'Qty', align: 'right', width: 52, cell: (line) => `${formatNumber(line.quantity, 3)} ${line.unit}` },
+    { head: 'Qty', align: 'right', width: 52, cell: (line) => `${formatNumber(line.quantity)} ${line.unit}` },
     { head: 'Rate', align: 'right', width: 64, cell: (line) => amount(line.rate) },
     ...(discounted ? [{ head: 'Discount', align: 'right' as const, width: 58, cell: (line: (typeof totals.lines)[number]) => amount(line.discount + line.allocatedDiscount) }] : []),
     { head: 'GST', align: 'right', width: 58, cell: (line) => `${amount(line.tax)}\n(${formatNumber(line.gstRate)}%)` },
